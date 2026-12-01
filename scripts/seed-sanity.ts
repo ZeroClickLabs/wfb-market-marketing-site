@@ -35,12 +35,37 @@ async function upsert(client: SanityClient | null, doc: Doc) {
     return;
   }
   const missing = Object.fromEntries(Object.entries(fields).filter(([k, v]) => v !== undefined && existing[k] === undefined));
-  if (Object.keys(missing).length) {
-    await client.patch(_id).setIfMissing(missing).commit();
-    console.log(`  ${_id}: added ${Object.keys(missing).join(", ")}`);
+  const sections = withNewSections(fields.sections, existing.sections);
+  if (Object.keys(missing).length || sections) {
+    let patch = client.patch(_id).ifRevisionId(existing._rev);
+    if (Object.keys(missing).length) patch = patch.setIfMissing(missing);
+    // Only ever adds entries, so the editor's order and hidden sections stay as they are.
+    if (sections) patch = patch.set({ sections: sections.list });
+    await patch.commit();
+    if (Object.keys(missing).length) console.log(`  ${_id}: added ${Object.keys(missing).join(", ")}`);
+    if (sections) console.log(`  ${_id}: added section ${sections.added.join(", ")}`);
   } else {
     console.log(`  ${_id}: up to date (type ${_type})`);
   }
+}
+
+type SectionEntry = { _key: string; key: string; show?: boolean };
+
+/**
+ * A page's stored Sections list with any sections added in code since slotted in (shown), each after
+ * the section that precedes it in code, as the site places them. Null when nothing is missing.
+ */
+function withNewSections(code: unknown, stored: unknown): { list: SectionEntry[]; added: string[] } | null {
+  if (!Array.isArray(code) || !Array.isArray(stored)) return null;
+  const list = [...(stored as SectionEntry[])];
+  const added: string[] = [];
+  (code as SectionEntry[]).forEach((s, i) => {
+    if (list.some((o) => o.key === s.key)) return;
+    const before = (code as SectionEntry[]).slice(0, i).reverse().find((p) => list.some((o) => o.key === p.key));
+    list.splice(before ? list.findIndex((o) => o.key === before.key) + 1 : 0, 0, { _key: s.key, key: s.key, show: true });
+    added.push(s.key);
+  });
+  return added.length ? { list, added } : null;
 }
 
 async function guidesFromSupabase(): Promise<Doc[]> {

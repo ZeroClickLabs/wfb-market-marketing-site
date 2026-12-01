@@ -44,7 +44,9 @@ dashboard; see vendor-portal-setup.md.
 
    This creates every page and setting from the default copy, the markets and events, and copies the
    vendor guides from the portal's database. It never overwrites what's there, so it's safe to run again.
-   After a developer adds a new field, running it again fills in that field's default copy.
+   After a developer adds a new field, running it again fills in that field's default copy. After a
+   developer adds a page section, running it again adds the section to that page's Sections list (after
+   the section it follows in code), keeping the editors' order and hidden sections.
 5. **Refresh the site on publish.** In API → Webhooks, create a webhook:
    - URL: `https://<your site>/api/revalidate`
    - Dataset: `production`
