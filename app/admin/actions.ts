@@ -1,11 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { todayISO } from "@/content/format";
-import { sendVendorDraft } from "@/lib/portal/publish-to-sanity";
+import { removeVendorFromSanity, sendVendorDraft } from "@/lib/portal/publish-to-sanity";
 import * as data from "@/lib/portal/data";
 import { canEmail } from "@/lib/email/config";
 import { sendPartnerInvite, sendReminders, sendUpdateNotices, sendVendorInvite } from "@/lib/email/notify";
@@ -102,6 +102,24 @@ export async function publishProfileAction(formData: FormData) {
   redirect(`/admin/vendors/${vendorId}?done=${sent === "sent" ? "published-draft" : "published"}`);
 }
 
+/** Deletes a vendor and everything that hangs off them in the portal, and their profile on the website. */
+export async function deleteVendorAction(formData: FormData) {
+  await requireAdmin();
+  const vendorId = str(formData, "vendorId");
+  // The form asks for the business name, so a stray click can't delete anyone.
+  const found = await data.getAdminVendor(vendorId);
+  if (!found) redirect("/admin/vendors");
+  if (str(formData, "confirmName").trim().toLowerCase() !== found.vendor.name.trim().toLowerCase()) {
+    redirect(`/admin/vendors/${vendorId}?done=confirmname#delete`);
+  }
+  await data.deleteVendor(vendorId);
+  const site = await removeVendorFromSanity(vendorId);
+  if (site === "sent") revalidateTag("vendor", { expire: 0 });
+  revalidatePath("/admin", "layout");
+  revalidatePath("/portal", "layout");
+  redirect(`/admin/vendors?done=${site === "failed" ? "vendordeleted-sitefailed" : "vendordeleted"}`);
+}
+
 // ---- Applications -----------------------------------------------------------------------------
 
 export async function decideApplicationAction(formData: FormData) {
@@ -153,6 +171,20 @@ export async function inviteToMarketAction(_prev: ActionState, formData: FormDat
   revalidatePath("/admin", "layout");
   revalidatePath("/portal", "layout");
   return { ok: true, message: `Added ${n} ${n === 1 ? "vendor" : "vendors"} to this market. They can reply to every upcoming date in the portal.` };
+}
+
+/** Takes a vendor off a market and its dates still to come. Past dates stay as a record. */
+export async function removeFromMarketAction(formData: FormData) {
+  await requireAdmin();
+  const marketId = str(formData, "marketId");
+  const vendorId = str(formData, "vendorId");
+  await data.removeFromMarket(marketId, vendorId, todayISO());
+  revalidatePath("/admin", "layout");
+  revalidatePath("/portal", "layout");
+  revalidatePath(`/partner/${marketId}`, "layout");
+  // Back to the page the button was on: the market's or the vendor's.
+  const back = str(formData, "back") === "vendor" ? `/admin/vendors/${vendorId}` : `/admin/markets/${marketId}`;
+  redirect(`${back}?done=removedfrommarket`);
 }
 
 export async function setStallAction(formData: FormData) {

@@ -2,7 +2,7 @@ import { requireAdmin } from "@/lib/auth";
 import { Button, Select, TextField } from "@/components/wfb";
 import { SmartLink } from "@/components/wfb/utils";
 import { ADMIN_NAV, PortalFrame } from "@/components/portal/PortalShell";
-import { AdminTable, EmptyState, PageHeader, VENDOR_STATUS_OPTIONS, VendorStatusBadge, categoryLabels } from "@/components/portal/ui";
+import { AdminTable, EmptyState, Flash, PageHeader, VENDOR_STATUS_OPTIONS, VendorStatusBadge, categoryLabels } from "@/components/portal/ui";
 import { listAllMarkets, listVendors } from "@/lib/portal/data";
 import type { AdminVendor, VendorStatus } from "@/lib/portal/types";
 import { getCategoryLabels, getCopy } from "@/content/cms";
@@ -31,6 +31,7 @@ export default async function VendorsPage({ searchParams }: PageProps<"/admin/ve
       <PageHeader eyebrow={P.admin.vendors.eyebrow} title={P.admin.vendors.title} lead={P.admin.vendors.lead}>
         <Button href="/admin/vendors/new" variant="accent" icon="basket">Add vendor</Button>
       </PageHeader>
+      <Flash done={sp.done} />
 
       <form method="get" className="mb-5 grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-4 rounded-lg border-2 border-ink bg-paper p-4 max-desktop:grid-cols-2 max-tablet:grid-cols-1" role="search" aria-label="Filter vendors">
         <TextField name="q" label="Search" placeholder="Business, town, contact or email" defaultValue={q} />

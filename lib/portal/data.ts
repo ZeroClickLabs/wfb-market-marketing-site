@@ -58,6 +58,8 @@ export const getMarket = (...args: Parameters<typeof demo.getMarket>) => impl().
 export const createMarket = (...args: Parameters<typeof demo.createMarket>) => impl().createMarket(...args);
 export const addDates = (...args: Parameters<typeof demo.addDates>) => impl().addDates(...args);
 export const inviteToMarket = (...args: Parameters<typeof demo.inviteToMarket>) => impl().inviteToMarket(...args);
+export const removeFromMarket = (...args: Parameters<typeof demo.removeFromMarket>) => impl().removeFromMarket(...args);
+export const deleteVendor = (...args: Parameters<typeof demo.deleteVendor>) => impl().deleteVendor(...args);
 export const getRoster = (...args: Parameters<typeof demo.getRoster>) => impl().getRoster(...args);
 export const setStall = (...args: Parameters<typeof demo.setStall>) => impl().setStall(...args);
 export const setDateStatus = (...args: Parameters<typeof demo.setDateStatus>) => impl().setDateStatus(...args);

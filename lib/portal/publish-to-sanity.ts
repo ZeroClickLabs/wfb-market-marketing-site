@@ -40,3 +40,20 @@ export async function sendVendorDraft(v: PortalVendor): Promise<PublishResult> {
     return "failed";
   }
 }
+
+/**
+ * When a vendor is deleted: their Vendor in Sanity (published and any draft) goes too, so they leave the
+ * public Vendors page. "off" when Sanity writes aren't set up; vendors added only in the Studio aren't touched.
+ */
+export async function removeVendorFromSanity(vendorId: string): Promise<PublishResult> {
+  const client = writeClient();
+  if (!client) return "off";
+  try {
+    const id = `vendor-${vendorId}`;
+    await client.transaction().delete(id).delete(`drafts.${id}`).commit();
+    return "sent";
+  } catch (e) {
+    console.error("[sanity] couldn't remove the vendor", e);
+    return "failed";
+  }
+}

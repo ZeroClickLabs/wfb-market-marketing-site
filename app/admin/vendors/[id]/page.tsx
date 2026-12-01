@@ -5,6 +5,7 @@ import { SmartLink } from "@/components/wfb/utils";
 import { ADMIN_NAV, PortalFrame } from "@/components/portal/PortalShell";
 import { AdminTable, EmptyState, Flash, PageHeader, Panel, StatusBadge, VENDOR_STATUS_OPTIONS, VendorStatusBadge, categoryLabels, dateLabel, fmtDateTime } from "@/components/portal/ui";
 import { AdminForm } from "@/components/portal/AdminForm";
+import { DeleteVendor, RemoveFromMarket } from "@/components/portal/RemoveVendor";
 import { addContactAction, addNoteAction, inviteContactAction, publishProfileAction, setVendorStatusAction } from "@/app/admin/actions";
 import { getAdminVendor, listAllMarkets } from "@/lib/portal/data";
 import { isPortalDemo } from "@/lib/portal/demo";
@@ -25,7 +26,8 @@ export default async function VendorPage({ params, searchParams }: PageProps<"/a
   const { vendor: v, dates, application } = found;
   const today = todayISO();
   const upcoming = dates.filter((d) => d.date.date >= today);
-  const marketNames = v.marketIds.map((m) => markets.find((x) => x.id === m)?.name).filter(Boolean);
+  const vendorMarkets = v.marketIds.map((m) => markets.find((x) => x.id === m)).filter((m) => m !== undefined);
+  const marketNames = vendorMarkets.map((m) => m.name);
 
   return (
     <PortalFrame user={user} nav={ADMIN_NAV} current="/admin/vendors">
@@ -34,7 +36,7 @@ export default async function VendorPage({ params, searchParams }: PageProps<"/a
         <Badge tone="neutral">{v.source === "application" ? "Applied online" : "Added by the Market"}</Badge>
         {categoryLabels(v.categories, labels) ? <Badge tone="neutral">{categoryLabels(v.categories, labels)}</Badge> : null}
       </PageHeader>
-      <Flash done={sp.done} demo={isPortalDemo()} />
+      <Flash done={sp.done === "confirmname" ? undefined : sp.done} demo={isPortalDemo()} />
 
       <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-5 max-desktop:grid-cols-1">
         <div className="grid grid-cols-1 gap-5">
@@ -76,6 +78,16 @@ export default async function VendorPage({ params, searchParams }: PageProps<"/a
             ) : (
               <EmptyState title={P.admin.vendor.noDates.title}>{P.admin.vendor.noDates.text}</EmptyState>
             )}
+            {vendorMarkets.length ? (
+              <ul className="m-0 mt-4 grid list-none gap-2 p-0">
+                {vendorMarkets.map((m) => (
+                  <li key={m.id} className="rounded-md border-2 border-border-control px-4 py-2">
+                    <SmartLink href={`/admin/markets/${m.id}`} className="tap-target font-sans text-[15px] font-extrabold text-ink no-underline hover:underline">{m.name}</SmartLink>
+                    <RemoveFromMarket marketId={m.id} marketName={m.name} vendorId={v.id} vendorName={v.name} back="vendor" />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </Panel>
 
           <Panel title={P.admin.vendor.notes}>
@@ -158,6 +170,8 @@ export default async function VendorPage({ params, searchParams }: PageProps<"/a
               <SmartLink href={`/admin/applications/${application.id}`} className="tap-target brand-link mt-2 inline-block font-sans text-[15px] font-bold">Read the application</SmartLink>
             </Panel>
           ) : null}
+
+          <DeleteVendor vendorId={v.id} vendorName={v.name} published={v.profilePublished} nameError={sp.done === "confirmname"} />
         </div>
       </div>
     </PortalFrame>

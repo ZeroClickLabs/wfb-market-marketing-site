@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { Fragment, type ReactNode } from "react";
 import { Button, Notice } from "@/components/wfb";
 import { SiteShell } from "@/components/site";
 import { cx } from "@/components/wfb/utils";
 import { ArgoHero } from "@/components/argo/ArgoHero";
 import { ARGO_ROOT } from "@/components/argo/styles";
-import { MakersSection, ProgramSection, SponsorsSection, StorySection, StripeEdge, UpdatesSection, VillageSection, VisitSection } from "@/components/argo/parts";
+import { MakersSection, ProgramSection, SponsorsSection, StorySection, StripeEdge, UpdatesSection, VillageSection, VisitSection, type ArgoGround } from "@/components/argo/parts";
 import { argoPath, type Argo } from "@/content/defaults/argo";
 import type { SiteSettings } from "@/content/defaults/site";
 import { getArgo, getSite } from "@/content/cms";
@@ -50,6 +51,12 @@ function EventJsonLd({ argo, site }: { argo: Argo; site: SiteSettings }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
 }
 
+const FOOTER_GROUND: Record<ArgoGround, string> = {
+  cream: "[&_.wfb-footer>.wfb-edge-wrap]:bg-argo-cream!",
+  green: "[&_.wfb-footer>.wfb-edge-wrap]:bg-argo-green!",
+  red: "[&_.wfb-footer>.wfb-edge-wrap]:bg-argo-red!",
+};
+
 export default async function ArgoPage() {
   const [argo, site] = await Promise.all([getArgo(), getSite()]);
   const past = isPast(argo.date);
@@ -60,33 +67,37 @@ export default async function ArgoPage() {
     </Notice>
   ) : undefined;
 
+  // The event page's sections, in the editor's order. The holiday stripe sits between them, except
+  // above the sponsors, which close the page.
+  const defs: Record<string, { ground: ArgoGround; when?: boolean; node: ReactNode }> = {
+    story: { ground: "cream", node: <StorySection /> },
+    program: { ground: "green", node: <ProgramSection /> },
+    makers: { ground: "cream", node: <MakersSection /> },
+    village: { ground: "red", node: <VillageSection /> },
+    visit: { ground: "cream", node: <VisitSection /> },
+    updates: { ground: "green", when: !past, node: <UpdatesSection /> },
+    sponsors: { ground: "cream", when: argo.sponsors.length > 0, node: <SponsorsSection /> },
+  };
+  const shown = argo.sections.filter((s) => s.show && defs[s.key] && defs[s.key].when !== false);
+  const last = shown.length ? defs[shown[shown.length - 1].key].ground : "red";
+
   return (
     <SiteShell
       section="events"
       newsletter={false}
       notice={notice}
       // The Market footer's wave sits on whichever holiday ground ends the page.
-      className={cx("[&_.wfb-footer>.wfb-edge-wrap]:bg-none!", argo.sponsors.length || past ? "[&_.wfb-footer>.wfb-edge-wrap]:bg-argo-cream!" : "[&_.wfb-footer>.wfb-edge-wrap]:bg-argo-green!")}
+      className={cx("[&_.wfb-footer>.wfb-edge-wrap]:bg-none!", FOOTER_GROUND[last])}
     >
       <EventJsonLd argo={argo} site={site} />
       <div className={ARGO_ROOT}>
         <ArgoHero argo={argo} past={past} />
-        <StorySection />
-        <StripeEdge />
-        <ProgramSection />
-        <StripeEdge />
-        <MakersSection />
-        <StripeEdge />
-        <VillageSection />
-        <StripeEdge />
-        <VisitSection />
-        {past ? null : (
-          <>
-            <StripeEdge />
-            <UpdatesSection />
-          </>
-        )}
-        <SponsorsSection />
+        {shown.map((s, i) => (
+          <Fragment key={s.key}>
+            {i && s.key !== "sponsors" ? <StripeEdge /> : null}
+            {defs[s.key].node}
+          </Fragment>
+        ))}
       </div>
     </SiteShell>
   );

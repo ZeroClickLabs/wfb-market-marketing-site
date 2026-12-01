@@ -540,6 +540,24 @@ export async function inviteToMarket(marketId: string, vendorIds: string[], toda
   return fresh.length;
 }
 
+/** Takes a vendor out of a market: off its roster and its dates still to come. Past dates stay, as a record of who came. */
+export async function removeFromMarket(marketId: string, vendorId: string, today: string) {
+  const db = await createClient();
+  const upcoming = must(await db.from("market_dates").select("id").eq("market_id", marketId).gte("date", today)).map((d) => d.id);
+  if (upcoming.length) ok(await db.from("participation").delete().eq("vendor_id", vendorId).in("market_date_id", upcoming));
+  ok(await db.from("vendor_markets").delete().eq("market_id", marketId).eq("vendor_id", vendorId));
+}
+
+/**
+ * Deletes a vendor for good. The database takes their contacts, notes, portal access, markets, replies
+ * and update receipts with them; an application they sent stays on file, without the link.
+ */
+export async function deleteVendor(vendorId: string) {
+  const db = await createClient();
+  const rows = must(await db.from("vendors").delete().eq("id", vendorId).select("id"));
+  if (!rows.length) throw new Error("Vendor not found.");
+}
+
 async function rosterWith(client: Db | ReturnType<typeof createAdminClient>, dateId: string) {
   const d = maybe(await client.from("market_dates").select(DATE_WITH_MARKET).eq("id", dateId).maybeSingle()) as unknown as DateWithMarket | null;
   if (!d) return null;

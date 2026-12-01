@@ -126,6 +126,9 @@ const FLASH: Record<string, (n: string) => string> = {
   emailed: (n) => `Update posted and emailed to ${n} ${n === "1" ? "vendor" : "vendors"}.`,
   posted: (n) => `Update posted for ${n} ${n === "1" ? "vendor" : "vendors"}.`,
   deleted: () => "Deleted.",
+  removedfrommarket: () => "Removed from the market and its upcoming dates. Past dates still show they took part.",
+  vendordeleted: () => "Vendor deleted. If they were on the website’s Vendors page, they’ve been taken off it.",
+  "vendordeleted-sitefailed": () => "Vendor deleted, but their profile couldn't be taken off the website. Delete it in the Studio under Vendors.",
   saved: () => "Saved.",
   uploaded: () => "File added to the library.",
   emailfailed: () => "Saved, but the email couldn't be sent. Check the Resend settings, then try again.",
@@ -144,7 +147,7 @@ export function Flash({ done, n }: { done?: string | string[]; n?: string | stri
   if (!msg) return null;
   const emails = ["invited", "reminded", "emailed"].includes(code!);
   return (
-    <Notice tone={code === "cancelled" || code === "emailfailed" ? "warning" : "success"} className="mb-5">
+    <Notice tone={["cancelled", "emailfailed", "vendordeleted-sitefailed"].includes(code!) ? "warning" : "success"} className="mb-5">
       {msg}
       {emails ? noEmailNote() : ""}
     </Notice>

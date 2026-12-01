@@ -81,7 +81,11 @@ export default async function ApplicationPage({ params }: PageProps<"/admin/appl
           ) : (
             <p className="m-0 font-sans text-[16px]">This application was {a.status}.</p>
           )}
-          <SmartLink href={`/admin/vendors/${a.vendorId}`} className="tap-target brand-link mt-3 inline-block font-sans text-[15px] font-bold">Open their vendor record</SmartLink>
+          {a.vendorId ? (
+            <SmartLink href={`/admin/vendors/${a.vendorId}`} className="tap-target brand-link mt-3 inline-block font-sans text-[15px] font-bold">Open their vendor record</SmartLink>
+          ) : (
+            <p className="m-0 mt-3 font-sans text-[14px] text-ink-muted">Their vendor record has been deleted.</p>
+          )}
         </Panel>
       </div>
     </PortalFrame>

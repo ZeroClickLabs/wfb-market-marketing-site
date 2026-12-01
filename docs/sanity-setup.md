@@ -62,6 +62,14 @@ dashboard; see vendor-portal-setup.md.
 - **Change the site's words:** open /studio → Pages (or Get involved), pick the page, edit, **Publish**.
   Fields follow the page from top to bottom. Text in `{curly brackets}`, like `{email}` or `{stall}`,
   is filled in by the site: keep it as it is.
+- **Hide, show or reorder a page's sections:** every page's document (and Christmas at The Argo) starts
+  with **Sections**. Drag a section to move it; open one and switch off "Show on the page" to hide it;
+  Publish. The waves and stripes between sections redraw themselves for the new order. The page's
+  opening (hero or title) always shows. Some sections also hide themselves when they have nothing to
+  show, such as "Coming soon" with no upcoming events.
+- **Take Christmas at The Argo off the home page:** hide "Christmas at The Argo feature" in Home →
+  Sections, or switch off Christmas at The Argo → Promo → Show, which also takes it off the Events page.
+  Either way it goes on its own after the event day.
 - **Announce a vendor:** when you press **Approve and publish** on a vendor in the admin, their profile goes
   to the Studio as a draft Vendor. Open it, add a photo and check the one-line description, then Publish.
   You can also add vendors straight in the Studio.

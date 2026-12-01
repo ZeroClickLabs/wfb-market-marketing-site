@@ -336,6 +336,23 @@ export async function inviteToMarket(marketId: string, vendorIds: string[], toda
   return n;
 }
 
+export async function removeFromMarket(marketId: string, vendorId: string, today: string) {
+  const s = store();
+  const v = s.vendors.find((x) => x.id === vendorId);
+  if (v) v.marketIds = v.marketIds.filter((m) => m !== marketId);
+  const upcoming = new Set(s.dates.filter((d) => d.market.id === marketId && d.date >= today).map((d) => d.id));
+  s.participation = s.participation.filter((p) => !(p.vendorId === vendorId && upcoming.has(p.dateId)));
+}
+
+export async function deleteVendor(vendorId: string) {
+  const s = store();
+  if (!s.vendors.some((v) => v.id === vendorId)) throw new Error("Vendor not found.");
+  s.vendors = s.vendors.filter((v) => v.id !== vendorId);
+  s.participation = s.participation.filter((p) => p.vendorId !== vendorId);
+  for (const a of s.applications) if (a.vendorId === vendorId) a.vendorId = "";
+  for (const u of s.updates) u.recipients = u.recipients.filter((r) => r.vendorId !== vendorId);
+}
+
 export async function getRoster(dateId: string) {
   const s = store();
   const date = s.dates.find((d) => d.id === dateId);

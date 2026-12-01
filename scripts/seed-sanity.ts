@@ -34,7 +34,7 @@ async function upsert(client: SanityClient | null, doc: Doc) {
     console.log(`  created ${_id}`);
     return;
   }
-  const missing = Object.fromEntries(Object.entries(fields).filter(([k]) => existing[k] === undefined));
+  const missing = Object.fromEntries(Object.entries(fields).filter(([k, v]) => v !== undefined && existing[k] === undefined));
   if (Object.keys(missing).length) {
     await client.patch(_id).setIfMissing(missing).commit();
     console.log(`  ${_id}: added ${Object.keys(missing).join(", ")}`);

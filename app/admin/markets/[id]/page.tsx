@@ -7,9 +7,10 @@ import { AdminTable, CountsLine, EmptyState, Flash, PageHeader, Panel, VendorSta
 import { AdminForm } from "@/components/portal/AdminForm";
 import { logisticsFormFields } from "@/components/portal/logistics";
 import { EventPlanning } from "@/components/portal/EventPlanning";
+import { RemoveFromMarket } from "@/components/portal/RemoveVendor";
 import { Button } from "@/components/wfb";
 import {
-  addDatesAction, addEventNoteAction, addPartnerAction, addTaskAction, deleteTaskAction, invitePartnerAction, inviteToMarketAction, removePartnerAction, toggleTaskAction,
+  addDatesAction, addEventNoteAction, addPartnerAction, addTaskAction, deleteTaskAction, invitePartnerAction, inviteToMarketAction, removeFromMarketAction, removePartnerAction, toggleTaskAction,
 } from "@/app/admin/actions";
 import { getMarket, listEventNotes, listMarketPartners, listTasks, listVendors } from "@/lib/portal/data";
 import { isPortalDemo } from "@/lib/portal/demo";
@@ -129,9 +130,12 @@ export default async function MarketPage({ params, searchParams }: PageProps<"/a
             {vendors.length ? (
               <ul className="m-0 mb-5 grid list-none gap-2 p-0">
                 {vendors.map((v) => (
-                  <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border-2 border-ink bg-canvas px-4 py-2.5">
-                    <SmartLink href={`/admin/vendors/${v.id}`} className="tap-target font-sans text-[16px] font-extrabold text-ink no-underline hover:underline">{v.name}</SmartLink>
-                    <VendorStatusBadge status={v.status} />
+                  <li key={v.id} className="rounded-md border-2 border-ink bg-canvas px-4 py-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <SmartLink href={`/admin/vendors/${v.id}`} className="tap-target font-sans text-[16px] font-extrabold text-ink no-underline hover:underline">{v.name}</SmartLink>
+                      <VendorStatusBadge status={v.status} />
+                    </div>
+                    <RemoveFromMarket marketId={market.id} marketName={market.name} vendorId={v.id} vendorName={v.name} back="market" />
                   </li>
                 ))}
               </ul>
