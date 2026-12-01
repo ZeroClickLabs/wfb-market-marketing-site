@@ -9,6 +9,7 @@ import { canEmail } from "@/lib/email/config";
 import { sendUpdateNotices } from "@/lib/email/notify";
 import { AssetInput, EventNoteInput, Logistics, Task, checkUpload, fileToAsset, logisticsFields, parse, str, values } from "@/lib/portal/forms";
 import type { ActionState } from "@/app/portal/actions";
+import { prepareAssetUpload, saveUploadedAsset, type UploadTicket } from "@/lib/portal/asset-upload";
 
 // Event partner changes. Each action checks the signed-in user co-manages the market named in the
 // form before doing anything; the data functions also refuse rows from any other market.
@@ -71,9 +72,23 @@ export async function postPartnerUpdateAction(_prev: ActionState, formData: Form
   redirect(`/partner/${marketId}/updates?done=${done}&n=${posted.count}`);
 }
 
+/** Step 1 of a direct upload (lib/portal/asset-upload.ts): a one-time link for the browser. */
+export async function startPartnerAssetUploadAction(formData: FormData): Promise<UploadTicket | ActionState> {
+  const marketId = str(formData, "marketId");
+  await partnerOf(marketId);
+  return prepareAssetUpload(formData, marketId);
+}
+
 export async function addPartnerAssetAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const marketId = str(formData, "marketId");
   await partnerOf(marketId);
+  if (formData.get("filePath")) {
+    const failed = await saveUploadedAsset(formData, await data.getMarketById(marketId));
+    if (failed) return failed;
+    revalidateMarket(marketId);
+    redirect(`/partner/${marketId}/files?done=uploaded`);
+  }
+  // Without storage (the preview), the file comes with the form.
   const p = parse(AssetInput, formData);
   const upload = checkUpload(formData.get("file"));
   if (!p.ok || "error" in upload) {

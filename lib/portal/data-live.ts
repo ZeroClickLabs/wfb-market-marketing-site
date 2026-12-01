@@ -694,6 +694,40 @@ export async function addAsset(input: Omit<PortalAsset, "id">) {
   }
 }
 
+/** Where a market's files go (partners can manage those), or Market-wide ones. Ends with a slash. */
+export function assetFolder(marketId: string | null) {
+  return marketId ? `markets/${marketId}/` : "shared/";
+}
+
+/**
+ * A one-time link for the browser to upload a file straight to the bucket, so large files never pass
+ * through a Server Action. The caller checks the user may add files to that market first.
+ */
+export async function startAssetUpload(marketId: string | null, fileName: string) {
+  const db = createAdminClient();
+  const path = `${assetFolder(marketId)}${crypto.randomUUID()}-${fileName.replace(/[^\w.-]+/g, "-").slice(-80)}`;
+  const { token } = must(await db.storage.from(BUCKET).createSignedUploadUrl(path));
+  return { path, token };
+}
+
+/** Records a file the browser has uploaded to `path`, reading its size and type from storage. */
+export async function addUploadedAsset(input: Pick<PortalAsset, "title" | "description" | "kind" | "market"> & { path: string }) {
+  const db = await createClient();
+  const { data: info, error } = await db.storage.from(BUCKET).info(input.path);
+  if (error || !info) throw new Error("The upload didn't arrive. Try again.");
+  const res = await db.from("assets").insert({ title: input.title, description: input.description || null, kind: input.kind, market_id: input.market?.id ?? null, file_path: input.path, file_size: info.size ?? null, content_type: info.contentType ?? null });
+  if (res.error) {
+    await db.storage.from(BUCKET).remove([input.path]);
+    throw new Error(res.error.message);
+  }
+}
+
+/** Deletes an uploaded file that was never recorded (the form failed after the upload). */
+export async function discardUpload(path: string) {
+  const db = await createClient();
+  await db.storage.from(BUCKET).remove([path]);
+}
+
 async function removeAsset(db: Db, id: string, marketId?: string) {
   let q = db.from("assets").delete().eq("id", id);
   if (marketId) q = q.eq("market_id", marketId);

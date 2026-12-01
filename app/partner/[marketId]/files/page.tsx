@@ -4,9 +4,10 @@ import { CardGrid } from "@/components/site/Blocks";
 import { PortalFrame, partnerNav } from "@/components/portal/PortalShell";
 import { EmptyState, Flash, PageHeader, Panel } from "@/components/portal/ui";
 import { AdminForm } from "@/components/portal/AdminForm";
-import { addPartnerAssetAction, deletePartnerAssetAction } from "@/app/partner/actions";
+import { addPartnerAssetAction, startPartnerAssetUploadAction, deletePartnerAssetAction } from "@/app/partner/actions";
 import { getMarketById, listMarketAssets } from "@/lib/portal/data";
 import { isPortalDemo } from "@/lib/portal/demo";
+import { ASSET_ACCEPT } from "@/lib/portal/forms";
 import { getCopy } from "@/content/cms";
 
 export const metadata = { title: "Files" };
@@ -56,11 +57,12 @@ export default async function PartnerFiles({ params, searchParams }: PageProps<"
         <Panel title={P.partner.files.add} className="max-desktop:order-first">
           <AdminForm
             action={addPartnerAssetAction}
+            upload={isPortalDemo() ? undefined : { field: "file", start: startPartnerAssetUploadAction }}
             submitLabel="Upload"
             pendingLabel="Uploading…"
             fields={[
               { kind: "hidden", name: "marketId", value: marketId },
-              { kind: "file", name: "file", label: "File", required: true, accept: "image/png,image/jpeg,image/svg+xml,application/pdf", hint: isPortalDemo() ? "PNG, JPG, SVG or PDF, up to 900 KB in the preview." : "PNG, JPG, SVG or PDF." },
+              { kind: "file", name: "file", label: "File", required: true, accept: ASSET_ACCEPT, hint: isPortalDemo() ? "PNG, JPG, SVG or PDF, up to 900 KB in the preview." : "PNG, JPG, SVG or PDF, up to 50 MB." },
               { kind: "text", name: "title", label: "Title", required: true, placeholder: "e.g. Floor plan", autoComplete: "off" },
               { kind: "textarea", name: "description", label: "What it's for (optional)" },
               { kind: "select", name: "kind", label: "Type", options: [{ value: "other", label: "Map or plan" }, { value: "poster", label: "Poster" }, { value: "photo", label: "Photo" }, { value: "social", label: "Social tile" }], defaultValue: "other" },

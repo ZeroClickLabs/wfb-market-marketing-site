@@ -10,6 +10,7 @@ import * as data from "@/lib/portal/data";
 import { canEmail } from "@/lib/email/config";
 import { sendPartnerInvite, sendReminders, sendUpdateNotices, sendVendorInvite } from "@/lib/email/notify";
 import type { ActionState } from "@/app/portal/actions";
+import { prepareAssetUpload, saveUploadedAsset, type UploadTicket } from "@/lib/portal/asset-upload";
 import { AssetInput, EventNoteInput, Logistics, Task, checkUpload, fileToAsset, isoDate, list, logisticsFields, parse, str, values } from "@/lib/portal/forms";
 import type { Audience, VendorStatus } from "@/lib/portal/types";
 
@@ -277,8 +278,23 @@ export async function deleteGuideAction(formData: FormData) {
   redirect("/admin/guides?done=deleted");
 }
 
+/** Step 1 of a direct upload (lib/portal/asset-upload.ts): a one-time link for the browser. */
+export async function startAssetUploadAction(formData: FormData): Promise<UploadTicket | ActionState> {
+  await requireAdmin();
+  return prepareAssetUpload(formData, str(formData, "marketId") || null);
+}
+
 export async function addAssetAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();
+  if (formData.get("filePath")) {
+    const markets = await data.listAllMarkets();
+    const failed = await saveUploadedAsset(formData, markets.find((m) => m.id === str(formData, "marketId")) ?? null);
+    if (failed) return failed;
+    revalidatePath("/admin", "layout");
+    revalidatePath("/portal", "layout");
+    redirect("/admin/assets?done=uploaded");
+  }
+  // Without storage (the preview), the file comes with the form.
   const p = parse(AssetInput, formData);
   const upload = checkUpload(formData.get("file"));
   if (!p.ok || "error" in upload) {

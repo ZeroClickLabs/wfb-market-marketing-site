@@ -75,9 +75,24 @@ export const EventNoteInput = z.object({ marketId: z.string().min(1), body: z.st
 export const ASSET_KINDS = ["logo", "social", "poster", "photo", "other"] as const;
 export const AssetInput = z.object({ title: z.string().trim().min(1, "Give the file a title.").max(140), description: z.string().trim().max(400), kind: z.enum(ASSET_KINDS), marketId: z.string() });
 
-const MAX_UPLOAD = 900 * 1024; // Server Actions accept 1 MB bodies by default.
+// With Supabase, files go from the browser straight to storage (see AdminForm's `upload`), so they can
+// be as large as the bucket allows. The preview has no storage: files pass through the Server Action,
+// which accepts 1 MB bodies by default.
+const MAX_UPLOAD = 900 * 1024;
+/** The "assets" bucket's own limit (supabase/migrations/…_portal_foundation.sql). */
+export const MAX_ASSET_BYTES = 50 * 1024 * 1024;
+export const ASSET_TYPES = ["image/png", "image/jpeg", "image/svg+xml", "application/pdf"] as const;
+export const ASSET_ACCEPT = ASSET_TYPES.join(",");
 
-/** Checks an uploaded file; returns an error message, or the file. */
+/** Checks a file the browser is about to upload to storage, from what it says about it. */
+export function checkAssetFile(name: string, size: number, type: string): string | null {
+  if (!name || !size) return "Choose a file.";
+  if (size > MAX_ASSET_BYTES) return "Files can be up to 50 MB.";
+  if (!(ASSET_TYPES as readonly string[]).includes(type)) return "Choose a PNG, JPG, SVG or PDF.";
+  return null;
+}
+
+/** Checks an uploaded file in the preview; returns an error message, or the file. */
 export function checkUpload(file: FormDataEntryValue | null): { error: string } | { file: File } {
   if (!(file instanceof File) || file.size === 0) return { error: "Choose a file." };
   if (file.size > MAX_UPLOAD) return { error: "Files can be up to 900 KB in the preview." };

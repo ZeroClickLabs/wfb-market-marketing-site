@@ -73,6 +73,10 @@ export const getGuide = (...args: Parameters<typeof demo.getGuide>) => impl().ge
 export const saveGuide = (...args: Parameters<typeof demo.saveGuide>) => impl().saveGuide(...args);
 export const deleteGuide = (...args: Parameters<typeof demo.deleteGuide>) => impl().deleteGuide(...args);
 export const addAsset = (...args: Parameters<typeof demo.addAsset>) => impl().addAsset(...args);
+export const assetFolder = (...args: Parameters<typeof demo.assetFolder>) => impl().assetFolder(...args);
+export const startAssetUpload = (...args: Parameters<typeof demo.startAssetUpload>) => impl().startAssetUpload(...args);
+export const addUploadedAsset = (...args: Parameters<typeof demo.addUploadedAsset>) => impl().addUploadedAsset(...args);
+export const discardUpload = (...args: Parameters<typeof demo.discardUpload>) => impl().discardUpload(...args);
 export const deleteAsset = (...args: Parameters<typeof demo.deleteAsset>) => impl().deleteAsset(...args);
 export const listAllMarkets = (...args: Parameters<typeof demo.listAllMarkets>) => impl().listAllMarkets(...args);
 export const dashboard = (...args: Parameters<typeof demo.dashboard>) => impl().dashboard(...args);

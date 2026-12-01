@@ -4,6 +4,8 @@ import { useActionState, useId, useState } from "react";
 import { Button, Checkbox, Notice, Select, TextField } from "@/components/wfb";
 import { cx } from "@/components/wfb/utils";
 import type { ActionState } from "@/app/portal/actions";
+import type { UploadTicket } from "@/lib/portal/asset-upload";
+import { createClient } from "@/lib/supabase/client";
 import { Markdown } from "./Markdown";
 
 // One form component for the admin screens: describe the fields, pass a Server Action.
@@ -23,16 +25,50 @@ export type AdminField =
 
 const opt = (o: Option) => (typeof o === "string" ? { value: o, label: o } : o);
 
-export function AdminForm({ action, fields, submitLabel, pendingLabel, secondary }: {
+/** What was typed, kept after an error (files can't be put back). */
+const typed = (fd: FormData) => Object.fromEntries([...fd.entries()].filter((e): e is [string, string] => typeof e[1] === "string"));
+
+/**
+ * Sends a file field straight from the browser to storage, then submits the form with `filePath` in
+ * its place, so files can be larger than a Server Action accepts. `start` checks the form and the
+ * file's name, size and type (sent as fileName, fileSize, fileType) and returns a one-time upload link.
+ */
+export type DirectUpload = { field: string; start: (formData: FormData) => Promise<UploadTicket | ActionState> };
+
+async function uploadFirst(upload: DirectUpload, fd: FormData): Promise<ActionState | null> {
+  const file = fd.get(upload.field);
+  if (!(file instanceof File) || file.size === 0) return null; // the action says "Choose a file."
+  const fail = (message: string): ActionState => ({ ok: false, values: typed(fd), errors: { [upload.field]: message } });
+  const meta = new FormData();
+  for (const [k, v] of fd.entries()) if (k !== upload.field && typeof v === "string") meta.append(k, v);
+  meta.set("fileName", file.name);
+  meta.set("fileSize", String(file.size));
+  meta.set("fileType", file.type);
+  const ticket = await upload.start(meta).catch(() => null);
+  if (!ticket) return fail("We couldn't start the upload. Try again.");
+  if (!("token" in ticket)) return ticket;
+  const { error } = await createClient().storage.from("assets").uploadToSignedUrl(ticket.path, ticket.token, file, { contentType: file.type || undefined });
+  if (error) return fail("The upload didn't finish. Check your connection and try again.");
+  fd.delete(upload.field);
+  fd.set("filePath", ticket.path);
+  return null;
+}
+
+export function AdminForm({ action, fields, submitLabel, pendingLabel, secondary, upload }: {
   action: (state: ActionState, formData: FormData) => Promise<ActionState>;
   fields: AdminField[];
   submitLabel: string;
   pendingLabel?: string;
   /** A second submit button, sent as `intent=<value>`. */
   secondary?: { label: string; value: string };
+  /** Upload this file field straight to storage first (see DirectUpload). */
+  upload?: DirectUpload;
 }) {
   const id = useId();
-  const [state, formAction, pending] = useActionState(action, {} as ActionState);
+  const [state, formAction, pending] = useActionState(async (prev: ActionState, fd: FormData) => {
+    const failed = upload ? await uploadFirst(upload, fd) : null;
+    return failed ?? action(prev, fd);
+  }, {} as ActionState);
   const e = state.errors ?? {};
   // Values of fields that others depend on (showWhen), kept live as the user changes them.
   const [live, setLive] = useState<Record<string, string>>({});

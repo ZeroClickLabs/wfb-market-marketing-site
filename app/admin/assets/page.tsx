@@ -4,9 +4,10 @@ import { CardGrid } from "@/components/site/Blocks";
 import { ADMIN_NAV, PortalFrame } from "@/components/portal/PortalShell";
 import { Flash, PageHeader, Panel } from "@/components/portal/ui";
 import { AdminForm } from "@/components/portal/AdminForm";
-import { addAssetAction, deleteAssetAction } from "@/app/admin/actions";
+import { addAssetAction, startAssetUploadAction, deleteAssetAction } from "@/app/admin/actions";
 import { listAllMarkets, listAssets } from "@/lib/portal/data";
 import { isPortalDemo } from "@/lib/portal/demo";
+import { ASSET_ACCEPT } from "@/lib/portal/forms";
 import { getCopy } from "@/content/cms";
 
 export const metadata = { title: "Assets" };
@@ -42,10 +43,11 @@ export default async function AdminAssetsPage({ searchParams }: PageProps<"/admi
         <Panel title={P.admin.assets.add} className="max-desktop:order-first">
           <AdminForm
             action={addAssetAction}
+            upload={isPortalDemo() ? undefined : { field: "file", start: startAssetUploadAction }}
             submitLabel="Upload"
             pendingLabel="Uploading…"
             fields={[
-              { kind: "file", name: "file", label: "File", required: true, accept: "image/png,image/jpeg,image/svg+xml,application/pdf", hint: isPortalDemo() ? "PNG, JPG, SVG or PDF, up to 900 KB in the preview." : "PNG, JPG, SVG or PDF." },
+              { kind: "file", name: "file", label: "File", required: true, accept: ASSET_ACCEPT, hint: isPortalDemo() ? "PNG, JPG, SVG or PDF, up to 900 KB in the preview." : "PNG, JPG, SVG or PDF, up to 50 MB." },
               { kind: "text", name: "title", label: "Title", required: true, autoComplete: "off" },
               { kind: "textarea", name: "description", label: "How to use it (optional)", hint: "e.g. “For Instagram stories. Tag us!”" },
               { kind: "select", name: "kind", label: "Type", options: [{ value: "logo", label: "Logo" }, { value: "social", label: "Social tile" }, { value: "poster", label: "Poster" }, { value: "photo", label: "Photo" }, { value: "other", label: "Other" }], defaultValue: "social" },

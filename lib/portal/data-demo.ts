@@ -239,6 +239,20 @@ export async function startApplicationPhotoUpload(_uploadId: string, _fileName: 
   throw new Error("Photo uploads need Supabase.");
 }
 
+export function assetFolder(marketId: string | null) {
+  return marketId ? `markets/${marketId}/` : "shared/";
+}
+
+export async function startAssetUpload(_marketId: string | null, _fileName: string): Promise<{ path: string; token: string }> {
+  throw new Error("Direct uploads need Supabase.");
+}
+
+export async function addUploadedAsset(_input: Pick<PortalAsset, "title" | "description" | "kind" | "market"> & { path: string }): Promise<void> {
+  throw new Error("Direct uploads need Supabase.");
+}
+
+export async function discardUpload(_path: string): Promise<void> {}
+
 export async function adminEmails(): Promise<string[]> {
   return [];
 }
