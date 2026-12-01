@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { instagramHandle, websiteUrl } from "@/lib/apply/schema";
 import { sanityFetch } from "@/sanity/lib/fetch";
 import { applyDoc } from "@/sanity/lib/merge";
 import { imageUrl } from "@/sanity/lib/image";
@@ -94,7 +95,7 @@ type VendorDoc = Omit<Vendor, "image"> & { image?: Parameters<typeof imageUrl>[0
 export const getVendors = cache(async (): Promise<Vendor[]> => {
   const docs = await collection<VendorDoc>(
     "vendor",
-    `{ "slug": slug.current, supabaseId, name, "categories": coalesce(categories, []), illustration, description, about, "products": coalesce(products, []), from, stall, snap, "markets": coalesce(markets, []), image }`,
+    `{ "slug": slug.current, supabaseId, name, "categories": coalesce(categories, []), illustration, description, about, "products": coalesce(products, []), from, stall, snap, "markets": coalesce(markets, []), image, email, phone, website, instagram }`,
     vendorDefaults as VendorDoc[],
     "name asc",
   );
@@ -108,6 +109,10 @@ export const getVendors = cache(async (): Promise<Vendor[]> => {
       about: v.about ?? "",
       from: v.from ?? "",
       image: typeof v.image === "string" ? v.image : imageUrl(v.image, 900),
+      email: v.email?.trim() || undefined,
+      phone: v.phone?.trim() || undefined,
+      website: v.website ? websiteUrl(v.website) : undefined,
+      instagram: v.instagram ? instagramHandle(v.instagram) || undefined : undefined,
     }));
 });
 

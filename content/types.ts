@@ -20,6 +20,13 @@ export interface Vendor {
   stall?: number;
   snap?: boolean;
   markets: MarketId[];
+  /** Public contact details, shown on the website only when set. */
+  email?: string;
+  phone?: string;
+  /** Full link, https included. */
+  website?: string;
+  /** The handle alone, without the @. */
+  instagram?: string;
 }
 
 export interface MarketEvent {
