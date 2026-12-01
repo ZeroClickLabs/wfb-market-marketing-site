@@ -3,13 +3,15 @@ import { requireAdmin } from "@/lib/auth";
 import { Button } from "@/components/wfb";
 import { SmartLink } from "@/components/wfb/utils";
 import { ADMIN_NAV, PortalFrame } from "@/components/portal/PortalShell";
-import { ApplicationBadge, PageHeader, Panel, fmtDateTime } from "@/components/portal/ui";
+import { ApplicationBadge, PageHeader, Panel, categoryLabels, fmtDateTime } from "@/components/portal/ui";
 import { decideApplicationAction } from "@/app/admin/actions";
 import { getApplication } from "@/lib/portal/data";
+import { getCategoryLabels, getCopy } from "@/content/cms";
 
 export const metadata = { title: "Application" };
 
 export default async function ApplicationPage({ params }: PageProps<"/admin/applications/[id]">) {
+  const P = await getCopy("portalCopy");
   const user = await requireAdmin();
   const { id } = await params;
   const a = await getApplication(id);
@@ -19,7 +21,7 @@ export default async function ApplicationPage({ params }: PageProps<"/admin/appl
     ["Email", <a key="e" className="tap-target brand-link" href={`mailto:${a.email}`}>{a.email}</a>],
     ["Phone", a.phone ?? "Not given"],
     ["Where they grow or make", a.town],
-    ["Mainly sells", a.category],
+    ["Mainly sells", categoryLabels([a.category], await getCategoryLabels())],
     ["Instagram", a.instagram ? <a key="ig" className="tap-target brand-link" href={`https://www.instagram.com/${encodeURIComponent(a.instagram)}/`} target="_blank" rel="noopener noreferrer">@{a.instagram}</a> : "Not given"],
     ["Website", a.website ? <a key="web" className="tap-target brand-link break-all" href={a.website} target="_blank" rel="noopener noreferrer nofollow">{a.website.replace(/^https?:\/\//, "")}</a> : "Not given"],
     ...(a.markets.length ? ([["Interested in", a.markets.join(", ")]] as [string, string][]) : []),
@@ -33,11 +35,11 @@ export default async function ApplicationPage({ params }: PageProps<"/admin/appl
   ];
   return (
     <PortalFrame user={user} nav={ADMIN_NAV} current="/admin/applications">
-      <PageHeader eyebrow={`Received ${fmtDateTime(a.submittedAt)}`} title={a.business} back={{ href: "/admin/applications", label: "Applications" }}>
+      <PageHeader eyebrow={`Received ${fmtDateTime(a.submittedAt)}`} title={a.business} back={{ href: "/admin/applications", label: P.admin.applications.title }}>
         <ApplicationBadge status={a.status} />
       </PageHeader>
       <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-5 max-desktop:grid-cols-1">
-        <Panel title="Application">
+        <Panel title={P.admin.applications.application}>
           <dl className="m-0 grid grid-cols-[minmax(0,180px)_minmax(0,1fr)] gap-x-5 gap-y-3 font-sans text-[16px] leading-[24px] max-tablet:grid-cols-1 max-tablet:gap-y-1">
             {rows.map(([k, val]) => (
               <div key={k} className="contents">
@@ -65,7 +67,7 @@ export default async function ApplicationPage({ params }: PageProps<"/admin/appl
             </>
           ) : null}
         </Panel>
-        <Panel title="Decision" className="bg-corn-tint max-desktop:order-first">
+        <Panel title={P.admin.applications.decision} className="bg-corn-tint max-desktop:order-first">
           {a.status === "new" ? (
             <form action={decideApplicationAction} className="grid grid-cols-1 gap-3">
               <input type="hidden" name="applicationId" value={a.id} />

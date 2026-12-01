@@ -5,12 +5,14 @@ import { PortalFrame, VENDOR_NAV } from "@/components/portal/PortalShell";
 import { EmptyState, PageHeader } from "@/components/portal/ui";
 import { listAssets } from "@/lib/portal/data";
 import type { PortalAsset } from "@/lib/portal/types";
+import { getCopy } from "@/content/cms";
 
 export const metadata = { title: "Assets" };
 
 const KIND: Record<PortalAsset["kind"], string> = { logo: "Logo", social: "Social tile", poster: "Poster", photo: "Photo", other: "File" };
 
 export default async function AssetsPage() {
+  const P = await getCopy("portalCopy");
   const user = await requireVendor();
   const assets = await listAssets();
   const groups = [
@@ -23,8 +25,8 @@ export default async function AssetsPage() {
 
   return (
     <PortalFrame user={user} nav={VENDOR_NAV} current="/portal/assets">
-      <PageHeader eyebrow="Spread the word" title="Assets" lead="Logos and ready-made posts for your own website and social media. Tag the Market when you post and we'll share it." />
-      {groups.length === 0 ? <EmptyState title="Nothing here yet" /> : null}
+      <PageHeader eyebrow={P.vendor.assets.eyebrow} title={P.vendor.assets.title} lead={P.vendor.assets.lead} />
+      {groups.length === 0 ? <EmptyState title={P.vendor.assets.empty.title} /> : null}
       <div className="grid grid-cols-1 gap-7">
         {groups.map((g) => (
           <section key={g.title} aria-label={g.title}>

@@ -3,6 +3,7 @@ import { cx } from "@/components/wfb/utils";
 import type { ActionState } from "@/app/portal/actions";
 import { AdminForm } from "./AdminForm";
 import { EmptyState, Panel, fmtDateTime } from "./ui";
+import { getCopy } from "@/content/cms";
 import { formatDate, todayISO } from "@/content/format";
 import type { EventNote, EventTask } from "@/lib/portal/types";
 
@@ -35,7 +36,8 @@ export function EventPlanning(props: Props) {
   );
 }
 
-export function TaskList({ marketId, side, partnerOrg, tasks, toggleTask, deleteTask, addTask, compact }: Props) {
+export async function TaskList({ marketId, side, partnerOrg, tasks, toggleTask, deleteTask, addTask, compact }: Props) {
+  const c = (await getCopy("portalCopy")).admin.planning;
   const today = todayISO();
   const ownerLabel = (o: EventTask["owner"]) => (o === side ? "You" : o === "market" ? "The Market" : partnerOrg);
   const open = tasks.filter((t) => !t.doneAt);
@@ -46,8 +48,8 @@ export function TaskList({ marketId, side, partnerOrg, tasks, toggleTask, delete
   ];
 
   return (
-    <Panel title="Tasks" id="tasks">
-      {tasks.length === 0 ? <EmptyState title="No tasks yet">Add the first one below.</EmptyState> : null}
+    <Panel title={c.tasks} id="tasks">
+      {tasks.length === 0 ? <EmptyState title={c.noTasks.title}>{c.noTasks.text}</EmptyState> : null}
       <div className="grid grid-cols-1 gap-5">
         {groups.map((g) =>
           g.items.length ? (
@@ -123,10 +125,11 @@ export function TaskList({ marketId, side, partnerOrg, tasks, toggleTask, delete
   );
 }
 
-export function NotesThread({ marketId, notes, addNote, compact }: Props) {
+export async function NotesThread({ marketId, notes, addNote, compact }: Props) {
+  const c = (await getCopy("portalCopy")).admin.planning;
   const shown = compact ? notes.slice(0, 3) : notes;
   return (
-    <Panel title="Notes" id="notes">
+    <Panel title={c.notes} id="notes">
       {!compact ? (
         <div className="mb-5">
           <AdminForm
@@ -151,7 +154,7 @@ export function NotesThread({ marketId, notes, addNote, compact }: Props) {
           ))}
         </ol>
       ) : (
-        <EmptyState title="No notes yet" />
+        <EmptyState title={c.noNotes.title} />
       )}
     </Panel>
   );

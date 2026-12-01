@@ -4,7 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { Button, Checkbox, Notice, Select, TextField } from "@/components/wfb";
 import { cx } from "@/components/wfb/utils";
 import { ARGO_BUTTON } from "@/components/argo/styles";
-import { site } from "@/content/site";
+import { fill } from "@/sanity/fields";
 
 interface FieldBase {
   name: string;
@@ -31,16 +31,19 @@ export interface StubFormProps {
   submitLabel: string;
   /** Subject line for the email fallback. */
   emailSubject: string;
+  /** The Market's email address, and the "nothing was sent" notice (Site settings). */
+  email: string;
+  notice: { notSentTitle: string; notSentText: string; emailInstead: string };
 }
 
 function errorFor(field: FieldSpec, form: HTMLFormElement): string | undefined {
   if (field.kind === "checkboxes") {
     const checked = form.querySelectorAll<HTMLInputElement>(`input[name="${field.name}"]:checked`).length;
-    return field.required && !checked ? field.requiredMessage ?? "Choose at least one." : undefined;
+    return field.required && !checked ? field.requiredMessage || "Choose at least one." : undefined;
   }
   const el = form.elements.namedItem(field.name) as HTMLInputElement | null;
   if (!el) return undefined;
-  if (field.kind === "agree") return field.required && !el.checked ? field.requiredMessage ?? "Tick this box to continue." : undefined;
+  if (field.kind === "agree") return field.required && !el.checked ? field.requiredMessage || "Tick this box to continue." : undefined;
   const value = el.value.trim();
   if (field.required && !value) {
     if (field.requiredMessage) return field.requiredMessage;
@@ -57,7 +60,7 @@ function errorFor(field: FieldSpec, form: HTMLFormElement): string | undefined {
  * TODO: connect to a provider. Until site.formsEnabled is true nothing is sent, and the
  * visitor is told so plainly, with the email address to use instead. Never a fake success.
  */
-export function StubForm({ tone = "market", title, fields, submitLabel, emailSubject }: StubFormProps) {
+export function StubForm({ tone = "market", title, fields, submitLabel, emailSubject, email, notice }: StubFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [result, setResult] = useState<"not-sent" | null>(null);
@@ -81,7 +84,7 @@ export function StubForm({ tone = "market", title, fields, submitLabel, emailSub
     setResult("not-sent");
   };
 
-  const mailto = `mailto:${site.email}?subject=${encodeURIComponent(emailSubject)}`;
+  const mailto = `mailto:${email}?subject=${encodeURIComponent(emailSubject)}`;
   const argo = tone === "argo";
 
   return (
@@ -100,7 +103,7 @@ export function StubForm({ tone = "market", title, fields, submitLabel, emailSub
             case "textarea":
               return <TextField key={f.name} multiline name={f.name} label={f.label} hint={f.hint} required={f.required} error={error} />;
             case "select":
-              return <Select key={f.name} name={f.name} label={f.label} hint={f.hint} required={f.required} error={error} options={f.options} placeholder={f.placeholder ?? "Choose one"} defaultValue="" />;
+              return <Select key={f.name} name={f.name} label={f.label} hint={f.hint} required={f.required} error={error} options={f.options} placeholder={f.placeholder || "Choose one"} defaultValue="" />;
             case "checkboxes":
               return (
                 <fieldset key={f.name} className="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0" aria-describedby={error ? `${f.name}-err` : undefined}>
@@ -129,10 +132,10 @@ export function StubForm({ tone = "market", title, fields, submitLabel, emailSub
       {result === "not-sent" ? (
         <Notice
           tone="info"
-          title="Online forms aren't switched on yet, so nothing was sent."
-          action={<Button variant="outline" size="sm" href={mailto} icon="mail" className={argo ? ARGO_BUTTON.outlineOnLight : undefined}>Email us instead</Button>}
+          title={notice.notSentTitle}
+          action={<Button variant="outline" size="sm" href={mailto} icon="mail" className={argo ? ARGO_BUTTON.outlineOnLight : undefined}>{notice.emailInstead}</Button>}
         >
-          Thank you for filling it in. Please send the same details to {site.email} and a volunteer will reply within a week.
+          {fill(notice.notSentText, { email })}
         </Notice>
       ) : null}
     </div>

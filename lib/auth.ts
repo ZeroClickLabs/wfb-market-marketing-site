@@ -30,11 +30,11 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
 }
 
 /** For admin pages and actions: anyone else is sent away. */
-export async function requireAdmin(): Promise<CurrentUser> {
+export async function requireAdmin(next = "/admin"): Promise<CurrentUser> {
   // Development preview: a sample admin, so both sides can be reviewed.
   if (isPortalDemo()) return DEMO_ADMIN_USER;
   const user = await getCurrentUser();
-  if (!user) redirect("/login?next=/admin");
+  if (!user) redirect(`/login?next=${encodeURIComponent(next)}`);
   if (user.role !== "admin") redirect(user.role === "partner" ? "/partner" : "/portal");
   return user;
 }
@@ -85,5 +85,5 @@ export async function requirePartner(marketId?: string): Promise<{ user: Current
 
 /** Only allow redirects back into the portal, partner area or admin, never to another site. */
 export function safeNext(next: string | null | undefined, fallback = "/portal") {
-  return next && /^\/(portal|admin|partner)(\/|$|\?)/.test(next) ? next : fallback;
+  return next && /^\/(portal|admin|partner|studio)(\/|$|\?)/.test(next) ? next : fallback;
 }

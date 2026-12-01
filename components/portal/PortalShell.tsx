@@ -4,6 +4,8 @@ import { SmartLink, cx } from "@/components/wfb/utils";
 import { PortalNav } from "./PortalNav";
 import { homeFor, type CurrentUser } from "@/lib/auth";
 import { isPortalDemo } from "@/lib/portal/demo";
+import { getCopy } from "@/content/cms";
+import type { PortalCopy } from "@/content/copy/portal";
 
 // The vendor portal and admin share this frame: the Market's lockup, a short nav and sign-out.
 // No public announcement bar, newsletter or footer.
@@ -13,7 +15,25 @@ export interface PortalNavItem {
   href: string;
 }
 
-export function PortalFrame({ children, nav, user, current }: { children: ReactNode; nav?: PortalNavItem[]; user?: CurrentUser; current?: string }) {
+/** The tabs' labels from Sanity (Portal words), matched by path; anything unmatched keeps its label. */
+function relabel(nav: PortalNavItem[], copy: PortalCopy["nav"]) {
+  const labels = new Map<string, string>();
+  for (const [base, items] of [["/portal", copy.vendor], ["/admin", copy.admin]] as const) {
+    for (const i of items) if (i.label) labels.set(base + i.path, i.label);
+  }
+  return nav.map((n) => {
+    const own = labels.get(n.href);
+    if (own) return { ...n, label: own };
+    // Partner tabs: /partner/<event>[/path]
+    const m = /^\/partner\/[^/]+(\/.*)?$/.exec(n.href);
+    const partner = m ? copy.partner.find((i) => i.path === (m[1] ?? "")) : undefined;
+    return partner?.label ? { ...n, label: partner.label } : n;
+  });
+}
+
+export async function PortalFrame({ children, nav, user, current }: { children: ReactNode; nav?: PortalNavItem[]; user?: CurrentUser; current?: string }) {
+  const copy = await getCopy("portalCopy");
+  const tabs = nav ? relabel(nav, copy.nav) : undefined;
   return (
     <div
       className={cx(
@@ -38,14 +58,14 @@ export function PortalFrame({ children, nav, user, current }: { children: ReactN
           <SmartLink href={user ? homeFor(user.role) : "/portal"} aria-label="Whitefish Bay Farmers Market vendor portal, home" className="mr-auto flex items-center gap-3 no-underline">
             <Logo variant="lockup" width={160} label="" />
             <span className="rounded-pill border-2 border-ink bg-corn px-2.5 max-tablet:hidden py-1 font-sans text-[11px] leading-none font-extrabold uppercase tracking-[.14em] text-on-corn">
-              {user?.role === "admin" ? "Admin" : user?.role === "partner" ? "Partner" : "Vendors"}
+              {user?.role === "admin" ? copy.roleLabels.admin : user?.role === "partner" ? copy.roleLabels.partner : copy.roleLabels.vendor}
             </span>
           </SmartLink>
-          {nav?.length ? <PortalNav items={nav} current={current} ownRow={nav.length > 5} /> : null}
+          {tabs?.length ? <PortalNav items={tabs} current={current} ownRow={tabs.length > 5} /> : null}
           {user ? (
             <form action="/auth/signout" method="post">
               <button type="submit" className="min-h-[44px] cursor-pointer rounded-pill border-2 border-ink bg-paper px-4 max-phone:px-3 font-sans text-[13px] font-extrabold uppercase tracking-[.12em] text-ink hover:bg-kraft">
-                Sign out
+                {copy.signOut}
               </button>
             </form>
           ) : null}

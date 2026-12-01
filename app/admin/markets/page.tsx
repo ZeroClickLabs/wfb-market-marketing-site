@@ -6,15 +6,17 @@ import { ADMIN_NAV, PortalFrame } from "@/components/portal/PortalShell";
 import { CountsBar, DateStub, PageHeader, dateLabel } from "@/components/portal/ui";
 import { listMarkets } from "@/lib/portal/data";
 import { formatDate, todayISO } from "@/content/format";
+import { getCopy } from "@/content/cms";
 
 export const metadata = { title: "Markets" };
 
 export default async function MarketsPage() {
+  const P = await getCopy("portalCopy");
   const user = await requireAdmin();
   const markets = await listMarkets(todayISO());
   return (
     <PortalFrame user={user} nav={ADMIN_NAV} current="/admin/markets">
-      <PageHeader eyebrow="Dates and rosters" title="Markets" lead="Each market's dates, who's coming and where they're set up.">
+      <PageHeader eyebrow={P.admin.markets.eyebrow} title={P.admin.markets.title} lead={P.admin.markets.lead}>
         <Button href="/admin/markets/new" variant="accent" icon="calendar">New market</Button>
       </PageHeader>
       <CardGrid min={320}>

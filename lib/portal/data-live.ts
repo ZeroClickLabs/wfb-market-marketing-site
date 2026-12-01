@@ -428,7 +428,8 @@ export async function submitApplication(a: ApplicationData, uploadId: string | n
     const stored = new Set(must(await db.storage.from(BUCKET).list(folder.slice(0, -1), { limit: 100 })).map((o) => `${folder}${o.name}`));
     photoPaths = a.photos.filter((p) => stored.has(p));
   }
-  const category = Object.entries(CATEGORY_LABELS).find(([, label]) => label === a.category)?.[0] ?? "other";
+  // Applications send the category's key; older ones sent its label.
+  const category = a.category in CATEGORY_LABELS ? a.category : Object.entries(CATEGORY_LABELS).find(([, label]) => label === a.category)?.[0] ?? "other";
   const v = must(await db.from("vendors").insert({
     name: a.business, town: a.town, categories: [category], status: "applied", source: "application",
     email: a.email.toLowerCase(), phone: a.phone || null, website: a.website || null, instagram: a.instagram || null,

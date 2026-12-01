@@ -12,10 +12,12 @@ import { saveLogisticsAction, setPartnerStallAction } from "@/app/partner/action
 import { getPartnerRoster, listMarketGuides } from "@/lib/portal/data";
 import { formatTime } from "@/content/format";
 import type { Fact } from "@/content/types";
+import { getCopy } from "@/content/cms";
 
 export const metadata = { title: "Market date" };
 
 export default async function PartnerDate({ params }: PageProps<"/partner/[marketId]/dates/[dateId]">) {
+  const P = await getCopy("portalCopy");
   const { marketId, dateId } = await params;
   const { user } = await requirePartner(marketId);
   const [roster, guides] = await Promise.all([getPartnerRoster(marketId, dateId), listMarketGuides(marketId)]);
@@ -32,7 +34,7 @@ export default async function PartnerDate({ params }: PageProps<"/partner/[marke
 
   return (
     <PortalFrame user={user} nav={partnerNav(marketId)} current={`/partner/${marketId}/dates`}>
-      <PageHeader eyebrow={date.market.name} title={dateLabel(date)} back={{ href: `/partner/${marketId}/dates`, label: "Dates" }} />
+      <PageHeader eyebrow={date.market.name} title={dateLabel(date)} back={{ href: `/partner/${marketId}/dates`, label: P.partner.dates.title }} />
       {date.dateStatus === "cancelled" ? <Notice tone="danger" title="This date is cancelled" className="mb-5">The Market has let vendors know.</Notice> : null}
 
       <FactList facts={facts} className="mb-6" />
@@ -50,7 +52,7 @@ export default async function PartnerDate({ params }: PageProps<"/partner/[marke
       </section>
 
       <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-5 max-desktop:grid-cols-1">
-        <Panel title="Logistics" id="logistics">
+        <Panel title={P.partner.dates.logistics} id="logistics">
           <p className="mt-0 font-sans text-[15px] leading-[22px] text-ink-muted">Vendors see these on this date&rsquo;s page in their portal. Post an update too if anything changes close to the day.</p>
           <AdminForm
             action={saveLogisticsAction}
@@ -59,7 +61,7 @@ export default async function PartnerDate({ params }: PageProps<"/partner/[marke
           />
         </Panel>
         {guides.length ? (
-          <Panel title="Guides vendors see">
+          <Panel title={P.partner.dates.guides}>
             <div className="grid grid-cols-1 gap-2">
               {guides.map((g) => (
                 <details key={g.id} className="group rounded-md border-2 border-ink bg-canvas">

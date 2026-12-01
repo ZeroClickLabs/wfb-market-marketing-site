@@ -1,40 +1,45 @@
 import type { Metadata } from "next";
 import { Badge, Icon, SectionHeading } from "@/components/wfb";
-import { Band, CardGrid, Edge, InfoCard, PageIntro, SiteShell, StubForm } from "@/components/site";
-import { argoJobs, volunteerFields, volunteerJobs } from "@/content/get-involved";
+import { Band, CardGrid, Edge, InfoCard, PageIntro, SiteShell, StubForm, type FieldSpec } from "@/components/site";
+import { getCopy, getSite } from "@/content/cms";
+import { pageMetadata } from "@/content/metadata";
+import { fill } from "@/sanity/fields";
 
-export const metadata: Metadata = {
-  title: "Volunteer",
-  description: "Help run Christmas at The Argo on December 13, and the Summer Market from 2027.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata((await getCopy("volunteerPage")).seo);
+}
 
-export default function VolunteerPage() {
+export default async function VolunteerPage() {
+  const [c, site] = await Promise.all([getCopy("volunteerPage"), getSite()]);
+  // The "What would you like to do?" checkboxes offer every job listed on the page.
+  const jobs = [...c.argoJobs.map((j) => fill(c.argoJobOption, { job: j.title })), ...c.summerJobs.map((j) => fill(c.summerJobOption, { job: j.title }))];
+  const fields = c.fields.map((f): FieldSpec => (f.kind === "checkboxes" && f.name === "jobs" ? { ...f, options: jobs } : f));
   return (
     <SiteShell section="get-involved">
-      <PageIntro eyebrow="Two hours helps" title="Volunteer" lead="We're a brand-new, volunteer-run market. Help us put on Christmas at The Argo this December, and the Summer Market from 2027. No experience needed." />
+      <PageIntro eyebrow={c.intro.eyebrow} title={c.intro.title} lead={c.intro.lead || undefined} />
       <Edge from="kraft" to="canvas" />
       <Band ground="canvas">
-        <SectionHeading eyebrow="Sunday, December 13" title="Christmas at The Argo" lead="Christmas at The Argo needs a warm welcome. These jobs are planned; we'll confirm shift times in November." />
-        <div className="wfb-row mb-5 justify-center"><Badge tone="info" icon="calendar">Planned</Badge></div>
+        <SectionHeading eyebrow={c.argo.eyebrow} title={c.argo.title} lead={c.argo.lead || undefined} />
+        {c.argo.badge ? <div className="wfb-row mb-5 justify-center"><Badge tone="info" icon="calendar">{c.argo.badge}</Badge></div> : null}
         <CardGrid>
-          {argoJobs.map((j) => (
-            <InfoCard key={j.title} icon={j.icon} title={j.title} meta={<span><Icon name="clock" size={16} />{j.time}</span>}>{j.text}</InfoCard>
+          {c.argoJobs.map((j) => (
+            <InfoCard key={j.title} icon={j.icon || undefined} title={j.title} meta={j.time ? <span><Icon name="clock" size={16} />{j.time}</span> : undefined}>{j.text}</InfoCard>
           ))}
         </CardGrid>
       </Band>
       <Edge from="canvas" to="deep" />
       <Band ground="deep">
-        <SectionHeading eyebrow="From June 2027" title="At the Summer Market" />
+        <SectionHeading eyebrow={c.summer.eyebrow} title={c.summer.title} lead={c.summer.lead || undefined} />
         <CardGrid>
-          {volunteerJobs.map((j) => (
-            <InfoCard key={j.title} icon={j.icon} title={j.title} meta={<span><Icon name="clock" size={16} />{j.time}</span>}>{j.text}</InfoCard>
+          {c.summerJobs.map((j) => (
+            <InfoCard key={j.title} icon={j.icon || undefined} title={j.title} meta={j.time ? <span><Icon name="clock" size={16} />{j.time}</span> : undefined}>{j.text}</InfoCard>
           ))}
         </CardGrid>
       </Band>
       <Edge from="deep" to="kraft" />
       <Band ground="kraft" id="sign-up">
-        <SectionHeading eyebrow="Count me in" title="Sign up" lead="Tell us what you'd like to do and we'll send the schedule." />
-        <StubForm title="Volunteer sign-up" fields={volunteerFields} submitLabel="Sign me up" emailSubject="Volunteering at the market" />
+        <SectionHeading eyebrow={c.signUp.eyebrow} title={c.signUp.title} lead={c.signUp.lead || undefined} />
+        <StubForm title={c.signUp.formTitle} fields={fields} submitLabel={c.signUp.submitLabel} emailSubject={c.signUp.emailSubject} email={site.email} notice={site.forms} />
       </Band>
     </SiteShell>
   );

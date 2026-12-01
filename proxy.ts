@@ -3,12 +3,12 @@ import { createServerClient } from "@supabase/ssr";
 import { isSupabaseConfigured, supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
 import { isPortalDemo } from "@/lib/portal/demo";
 
-// Runs before the vendor portal, partner and admin pages (see the matcher below; the public site is untouched).
+// Runs before the vendor portal, partner and admin pages and the Sanity Studio (see the matcher below; the public site is untouched).
 // It refreshes the Supabase session cookie, and sends anyone who isn't signed in to /login.
 // This is the first gate only: every page and action checks the user's role again on the server,
 // and row-level security enforces it a third time in the database.
 
-const PROTECTED = ["/portal", "/admin", "/partner"];
+const PROTECTED = ["/portal", "/admin", "/partner", "/studio"];
 
 export async function proxy(request: NextRequest) {
   const isProtected = PROTECTED.some((p) => request.nextUrl.pathname === p || request.nextUrl.pathname.startsWith(`${p}/`));
@@ -54,5 +54,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/portal/:path*", "/admin/:path*", "/partner/:path*", "/login", "/auth/:path*"],
+  matcher: ["/portal/:path*", "/admin/:path*", "/partner/:path*", "/studio/:path*", "/login", "/auth/:path*"],
 };

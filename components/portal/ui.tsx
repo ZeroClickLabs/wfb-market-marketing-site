@@ -116,6 +116,7 @@ const FLASH: Record<string, (n: string) => string> = {
   created: () => "Vendor added.",
   invited: () => (emailEnabled() || isPortalDemo() ? "Invite sent. They'll get an email with a login link." : "Invite recorded."),
   published: () => "Profile approved.",
+  "published-draft": () => "Profile approved and sent to the Studio as a draft. Publish it there to put it on the Vendors page.",
   approved: () => "Application approved. Invite a contact below to give them portal access.",
   declined: () => "Application declined.",
   market: () => "Market created. Add its dates next.",
@@ -202,8 +203,9 @@ export function AdminTable({ label, head, children }: { label: string; head: Rea
   );
 }
 
-export function categoryLabels(categories: string[]) {
-  return categories.map((c) => CATEGORY_LABELS[c as Category] ?? c).join(", ");
+/** Category keys as words. Pass the labels from Sanity (getCategoryLabels); older applications stored the label itself. */
+export function categoryLabels(categories: string[], labels: Record<string, string> = CATEGORY_LABELS) {
+  return categories.map((c) => labels[c] ?? CATEGORY_LABELS[c as Category] ?? c).join(", ");
 }
 
 export const fmtDateTime = (iso: string) =>

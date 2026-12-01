@@ -1,58 +1,72 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Button, Logo, Notice, SectionHeading } from "@/components/wfb";
-import { Band, CardGrid, Edge, EventTickets, FactList, InfoCard, PageIntro, SiteShell, ButtonRow } from "@/components/site";
-import { events, upcoming } from "@/content/events";
-import { markets } from "@/content/markets";
+import { Band, CardGrid, EventTickets, FactList, InfoCard, PageIntro, SectionedShell, ButtonRow } from "@/components/site";
+import { getCopy, getEvents, getMarkets, upcoming } from "@/content/cms";
+import { pageMetadata } from "@/content/metadata";
 
 export const revalidate = 86400;
 
-export const metadata: Metadata = {
-  title: "Night Market",
-  description: "Music, food trucks and the lake at dusk. The Night Market is planned for summer evenings from 2027.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata((await getCopy("nightMarketPage")).seo);
+}
 
-export default function NightMarketPage() {
-  // The page exists only while the Night Market is listed in content/markets.ts.
+export default async function NightMarketPage() {
+  const [c, markets, events] = await Promise.all([getCopy("nightMarketPage"), getMarkets(), getEvents()]);
+  // The page exists only while there's a Night Market among the markets.
   const night = markets.find((m) => m.id === "night");
   if (!night) notFound();
   const dates = upcoming(events.filter((e) => e.market === "night"));
   return (
-    <SiteShell section="events" theme="dark">
-      <PageIntro
-        eyebrow="Planned for 2027"
-        title="Night Market"
-        lead={night.blurb}
-        art={<Logo variant="night" width={360} label="Night Market, Whitefish Bay Farmers Market" />}
-      >
-        <FactList
-          facts={[
-            { icon: "calendar", label: "When", value: night.when },
-            { icon: "clock", label: "Hours", value: night.hours },
-            { icon: "map-pin", label: "Where", value: night.where },
-          ]}
-        />
-      </PageIntro>
-      <Edge from="kraft" to="canvas" />
-      <Band ground="canvas">
-        <SectionHeading eyebrow="Save the date" title="Night Market dates" />
-        {dates.length ? <EventTickets events={dates} /> : (
-          <Notice tone="info" title="Planned for summer 2027.">We&rsquo;ll announce Night Market dates once the Summer Market is up and running. Join the Market Letter to hear first.</Notice>
-        )}
-      </Band>
-      <Edge from="canvas" to="kraft" />
-      <Band ground="kraft">
-        <SectionHeading eyebrow="What we're planning" title="Stay for the sunset" lead="Here's the idea. Details will come once dates are set." />
-        <CardGrid>
-          <InfoCard icon="music" title="Live music">Local bands on a stage by the street.</InfoCard>
-          <InfoCard icon="basket" title="Farm stands">Sweet corn, peaches and flowers from the same growers as Saturday morning.</InfoCard>
-          <InfoCard icon="tent" title="Food trucks">Dinner from local food trucks, with seating along the street.</InfoCard>
-          <InfoCard icon="card" title="SNAP/EBT welcome">Market Match at the info tent, just like Saturday mornings.</InfoCard>
-        </CardGrid>
-        <ButtonRow>
-          <Button variant="outline" iconAfter="arrow-right" href="/events">All markets & events</Button>
-        </ButtonRow>
-      </Band>
-    </SiteShell>
+    <SectionedShell
+      section="events"
+      theme="dark"
+      layout={c.sections}
+      intro={
+        <PageIntro
+          eyebrow={c.eyebrow}
+          title={c.title}
+          lead={night.blurb}
+          art={<Logo variant="night" width={360} label="Night Market, Whitefish Bay Farmers Market" />}
+        >
+          <FactList
+            facts={[
+              { icon: "calendar", label: c.whenLabel, value: night.when },
+              { icon: "clock", label: c.hoursLabel, value: night.hours },
+              { icon: "map-pin", label: c.whereLabel, value: night.where },
+            ]}
+          />
+        </PageIntro>
+      }
+      defs={{
+        dates: {
+          ground: "canvas",
+          render: () => (
+            <Band ground="canvas">
+              <SectionHeading eyebrow={c.dates.eyebrow} title={c.dates.title} lead={c.dates.lead || undefined} />
+              {dates.length ? <EventTickets events={dates} /> : (
+                <Notice tone="info" title={c.noDates.title}>{c.noDates.text}</Notice>
+              )}
+            </Band>
+          ),
+        },
+        plans: {
+          ground: "kraft",
+          render: () => (
+            <Band ground="kraft">
+              <SectionHeading eyebrow={c.plans.eyebrow} title={c.plans.title} lead={c.plans.lead || undefined} />
+              <CardGrid>
+                {c.planCards.map((p) => <InfoCard key={p.title} icon={p.icon || undefined} title={p.title}>{p.text}</InfoCard>)}
+              </CardGrid>
+              {c.allButton.label ? (
+                <ButtonRow>
+                  <Button variant="outline" iconAfter="arrow-right" href={c.allButton.href}>{c.allButton.label}</Button>
+                </ButtonRow>
+              ) : null}
+            </Band>
+          ),
+        },
+      }}
+    />
   );
 }

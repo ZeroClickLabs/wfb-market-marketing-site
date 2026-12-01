@@ -5,16 +5,18 @@ import { EmptyState, Flash, PageHeader, fmtDateTime } from "@/components/portal/
 import { excerpt } from "@/components/portal/Markdown";
 import { getMarketById, listMarketUpdates } from "@/lib/portal/data";
 import { isPortalDemo } from "@/lib/portal/demo";
+import { getCopy } from "@/content/cms";
 
 export const metadata = { title: "Updates" };
 
 export default async function PartnerUpdates({ params, searchParams }: PageProps<"/partner/[marketId]/updates">) {
+  const P = await getCopy("portalCopy");
   const { marketId } = await params;
   const { user } = await requirePartner(marketId);
   const [market, updates, sp] = await Promise.all([getMarketById(marketId), listMarketUpdates(marketId), searchParams]);
   return (
     <PortalFrame user={user} nav={partnerNav(marketId)} current={`/partner/${marketId}/updates`}>
-      <PageHeader eyebrow={market?.name} title="Updates" lead="What vendors at this event have been told, by you and by the Market.">
+      <PageHeader eyebrow={market?.name} title={P.partner.updates.title} lead={P.partner.updates.lead}>
         <Button href={`/partner/${marketId}/updates/new`} variant="accent" icon="mail">Write to vendors</Button>
       </PageHeader>
       <Flash done={sp.done} n={sp.n} demo={isPortalDemo()} />
@@ -34,7 +36,7 @@ export default async function PartnerUpdates({ params, searchParams }: PageProps
           ))}
         </ul>
       ) : (
-        <EmptyState title="No updates yet" />
+        <EmptyState title={P.partner.updates.empty.title} />
       )}
     </PortalFrame>
   );

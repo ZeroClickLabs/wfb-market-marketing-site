@@ -1,8 +1,13 @@
 import type { Category, IconName, IllustrationName, MarketId } from "@/components/wfb";
 import type { ReactNode } from "react";
+import type { RichText } from "@/lib/pt";
 
 export interface Vendor {
   slug: string;
+  /** The vendor's record in the portal, when it was published from there. */
+  supabaseId?: string;
+  /** A photo of the stall or products; the illustration shows when there's none. */
+  image?: string;
   name: string;
   categories: Category[];
   illustration: IllustrationName;
@@ -61,4 +66,10 @@ export interface Fact {
 export interface QA {
   q: string;
   a: ReactNode;
+}
+
+/** A question and answer as stored in Sanity. */
+export interface FaqItem {
+  q: string;
+  a: RichText;
 }

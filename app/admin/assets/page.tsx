@@ -7,15 +7,17 @@ import { AdminForm } from "@/components/portal/AdminForm";
 import { addAssetAction, deleteAssetAction } from "@/app/admin/actions";
 import { listAllMarkets, listAssets } from "@/lib/portal/data";
 import { isPortalDemo } from "@/lib/portal/demo";
+import { getCopy } from "@/content/cms";
 
 export const metadata = { title: "Assets" };
 
 export default async function AdminAssetsPage({ searchParams }: PageProps<"/admin/assets">) {
+  const P = await getCopy("portalCopy");
   const user = await requireAdmin();
   const [assets, markets, sp] = await Promise.all([listAssets(), listAllMarkets(), searchParams]);
   return (
     <PortalFrame user={user} nav={ADMIN_NAV} current="/admin/assets">
-      <PageHeader eyebrow="For vendors to share" title="Assets" lead="Logos, social tiles and posters vendors can download from their portal." />
+      <PageHeader eyebrow={P.admin.assets.eyebrow} title={P.admin.assets.title} lead={P.admin.assets.lead} />
       <Flash done={sp.done} />
       <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-5 max-desktop:grid-cols-1">
         <CardGrid min={220}>
@@ -37,7 +39,7 @@ export default async function AdminAssetsPage({ searchParams }: PageProps<"/admi
             </article>
           ))}
         </CardGrid>
-        <Panel title="Add a file" className="max-desktop:order-first">
+        <Panel title={P.admin.assets.add} className="max-desktop:order-first">
           <AdminForm
             action={addAssetAction}
             submitLabel="Upload"

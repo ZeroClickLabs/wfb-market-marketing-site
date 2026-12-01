@@ -9,10 +9,12 @@ import { Markdown } from "@/components/portal/Markdown";
 import { getDate, listGuides } from "@/lib/portal/data";
 import { formatTime, isPast } from "@/content/format";
 import type { Fact } from "@/content/types";
+import { getCopy } from "@/content/cms";
 
 export const metadata = { title: "Market date" };
 
 export default async function DatePage({ params }: PageProps<"/portal/calendar/[id]">) {
+  const P = await getCopy("portalCopy");
   const user = await requireVendor();
   const { id } = await params;
   const date = await getDate(id);
@@ -40,7 +42,7 @@ export default async function DatePage({ params }: PageProps<"/portal/calendar/[
 
   return (
     <PortalFrame user={user} nav={VENDOR_NAV} current="/portal/calendar">
-      <PageHeader eyebrow={date.market.name} title={dateLabel(date)} back={{ href: "/portal/calendar", label: "Calendar" }}>
+      <PageHeader eyebrow={date.market.name} title={dateLabel(date)} back={{ href: "/portal/calendar", label: P.vendor.calendar.title }}>
         <StatusBadge date={date} />
         {date.stall ? <Badge tone="info" icon="tent">Stall {date.stall}</Badge> : <Badge tone="neutral" icon="tent">Stall assigned closer to the date</Badge>}
       </PageHeader>
@@ -53,12 +55,12 @@ export default async function DatePage({ params }: PageProps<"/portal/calendar/[
       <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-5 max-desktop:grid-cols-1">
         <div className="grid grid-cols-1 gap-5">
           {date.vendorNotes ? (
-            <Panel title="From the Market">
+            <Panel title={P.vendor.date.fromMarket}>
               <Markdown>{date.vendorNotes}</Markdown>
             </Panel>
           ) : null}
           {guides.length ? (
-            <Panel title="Setup and teardown">
+            <Panel title={P.vendor.date.setup}>
               <div className="grid grid-cols-1 gap-2">
                 {guides.map((g, i) => (
                   <details key={g.id} open={i === 0} className="group rounded-md border-2 border-ink bg-canvas">
@@ -77,7 +79,7 @@ export default async function DatePage({ params }: PageProps<"/portal/calendar/[
         </div>
 
         {!past && date.dateStatus !== "cancelled" ? (
-          <Panel title="Your reply" className="bg-corn-tint max-desktop:order-first">
+          <Panel title={P.vendor.date.reply} className="bg-corn-tint max-desktop:order-first">
             <RespondForm ids={[date.id]} current={date.status} variant="full" note={date.vendorNote} />
           </Panel>
         ) : null}

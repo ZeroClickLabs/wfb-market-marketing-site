@@ -1,8 +1,7 @@
-import { events, getEvent } from "@/content/events";
-import { site } from "@/content/site";
+import { getEvent, getEvents, getSite } from "@/content/cms";
 
-export function generateStaticParams() {
-  return events.map((e) => ({ slug: e.slug }));
+export async function generateStaticParams() {
+  return (await getEvents()).map((e) => ({ slug: e.slug }));
 }
 
 // iCalendar text: escape , ; \ and newlines, and fold nothing (lines stay short).
@@ -18,7 +17,7 @@ const VTIMEZONE = [
 
 export async function GET(_request: Request, { params }: RouteContext<"/events/[slug]/calendar.ics">) {
   const { slug } = await params;
-  const e = getEvent(slug);
+  const [e, site] = await Promise.all([getEvent(slug), getSite()]);
   if (!e) return new Response("Not found", { status: 404 });
 
   const lines = [

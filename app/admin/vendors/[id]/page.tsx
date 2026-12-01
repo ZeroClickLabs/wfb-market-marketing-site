@@ -9,12 +9,15 @@ import { addContactAction, addNoteAction, inviteContactAction, publishProfileAct
 import { getAdminVendor, listAllMarkets } from "@/lib/portal/data";
 import { isPortalDemo } from "@/lib/portal/demo";
 import { todayISO } from "@/content/format";
+import { getCategoryLabels, getCopy } from "@/content/cms";
 
 const NOTE_LABEL = { note: "Note", email: "Email", call: "Call", meeting: "Meeting" } as const;
 
 export const metadata = { title: "Vendor" };
 
 export default async function VendorPage({ params, searchParams }: PageProps<"/admin/vendors/[id]">) {
+  const P = await getCopy("portalCopy");
+  const labels = await getCategoryLabels();
   const user = await requireAdmin();
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const [found, markets] = await Promise.all([getAdminVendor(id), listAllMarkets()]);
@@ -29,7 +32,7 @@ export default async function VendorPage({ params, searchParams }: PageProps<"/a
       <PageHeader eyebrow={v.town || undefined} title={v.name} back={{ href: "/admin/vendors", label: "Vendors" }}>
         <VendorStatusBadge status={v.status} />
         <Badge tone="neutral">{v.source === "application" ? "Applied online" : "Added by the Market"}</Badge>
-        {categoryLabels(v.categories) ? <Badge tone="neutral">{categoryLabels(v.categories)}</Badge> : null}
+        {categoryLabels(v.categories, labels) ? <Badge tone="neutral">{categoryLabels(v.categories, labels)}</Badge> : null}
       </PageHeader>
       <Flash done={sp.done} demo={isPortalDemo()} />
 
@@ -54,11 +57,11 @@ export default async function VendorPage({ params, searchParams }: PageProps<"/a
                 ) : null}
               </div>
             ) : (
-              <EmptyState title="No profile yet">The vendor fills this in from their portal.</EmptyState>
+              <EmptyState title={P.admin.vendor.noProfile.title}>{P.admin.vendor.noProfile.text}</EmptyState>
             )}
           </Panel>
 
-          <Panel title="Market dates" action={<span className="font-sans text-[14px] font-bold text-ink-muted">{marketNames.join(", ") || "Not in a market yet"}</span>}>
+          <Panel title={P.admin.vendor.marketDates} action={<span className="font-sans text-[14px] font-bold text-ink-muted">{marketNames.join(", ") || P.admin.vendor.notInMarket}</span>}>
             {upcoming.length ? (
               <AdminTable label={`Upcoming dates for ${v.name}`} head={["Date", "Market", "Reply", "Stall"]}>
                 {upcoming.map((p) => (
@@ -71,11 +74,11 @@ export default async function VendorPage({ params, searchParams }: PageProps<"/a
                 ))}
               </AdminTable>
             ) : (
-              <EmptyState title="No upcoming dates">Invite them from a market&rsquo;s page.</EmptyState>
+              <EmptyState title={P.admin.vendor.noDates.title}>{P.admin.vendor.noDates.text}</EmptyState>
             )}
           </Panel>
 
-          <Panel title="Notes">
+          <Panel title={P.admin.vendor.notes}>
             <AdminForm
               action={addNoteAction}
               submitLabel="Add note"
@@ -99,7 +102,7 @@ export default async function VendorPage({ params, searchParams }: PageProps<"/a
         </div>
 
         <div className="grid grid-cols-1 gap-5">
-          <Panel title="Status">
+          <Panel title={P.admin.vendor.status}>
             <form action={setVendorStatusAction} className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="vendorId" value={v.id} />
               <Select name="status" label="Vendor status" options={VENDOR_STATUS_OPTIONS} defaultValue={v.status} className="min-w-[200px] flex-1" />
@@ -107,7 +110,7 @@ export default async function VendorPage({ params, searchParams }: PageProps<"/a
             </form>
           </Panel>
 
-          <Panel title="People">
+          <Panel title={P.admin.vendor.people}>
             {v.contacts.length ? (
               <ul className="m-0 mb-5 grid list-none gap-3 p-0">
                 {v.contacts.map((c) => (
@@ -150,7 +153,7 @@ export default async function VendorPage({ params, searchParams }: PageProps<"/a
           </Panel>
 
           {application ? (
-            <Panel title="Application">
+            <Panel title={P.admin.vendor.application}>
               <p className="m-0 font-sans text-[15px] leading-[22px] text-ink-muted">Applied {fmtDateTime(application.submittedAt)} for {application.markets.join(", ")}.</p>
               <SmartLink href={`/admin/applications/${application.id}`} className="tap-target brand-link mt-2 inline-block font-sans text-[15px] font-bold">Read the application</SmartLink>
             </Panel>

@@ -219,7 +219,7 @@ export async function submitApplication(a: ApplicationData, _uploadId: string | 
   const id = newId("app");
   const vendorId = newId("v");
   const now = new Date().toISOString();
-  const category = (Object.entries(CATEGORY_LABELS).find(([, label]) => label === a.category)?.[0] ?? "other") as Category;
+  const category = (a.category in CATEGORY_LABELS ? a.category : Object.entries(CATEGORY_LABELS).find(([, label]) => label === a.category)?.[0] ?? "other") as Category;
   s.vendors.push({
     id: vendorId, name: a.business, town: a.town, categories: [category], description: "", products: [], website: a.website, instagram: a.instagram, phone: a.phone,
     profilePublished: false, profilePendingReview: false, status: "applied", source: "application", applicationId: id, createdAt: now, marketIds: [],

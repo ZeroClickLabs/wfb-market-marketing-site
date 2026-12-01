@@ -8,10 +8,13 @@ import { NotesThread, TaskList } from "@/components/portal/EventPlanning";
 import { addPartnerNoteAction, addPartnerTaskAction, deletePartnerTaskAction, togglePartnerTaskAction } from "@/app/partner/actions";
 import { getMarketById, getPartnerFor, listEventNotes, listMarketDates, listMarketUpdates, listTasks } from "@/lib/portal/data";
 import { formatTime, todayISO } from "@/content/format";
+import { getCopy } from "@/content/cms";
+import { fill } from "@/sanity/fields";
 
 export const metadata = { title: "Event overview" };
 
 export default async function PartnerOverview({ params }: PageProps<"/partner/[marketId]">) {
+  const P = await getCopy("portalCopy");
   const { marketId } = await params;
   const { user } = await requirePartner(marketId);
   const [market, dates, tasks, notes, updates, partner] = await Promise.all([
@@ -25,11 +28,11 @@ export default async function PartnerOverview({ params }: PageProps<"/partner/[m
 
   return (
     <PortalFrame user={user} nav={partnerNav(marketId)} current={`/partner/${marketId}`}>
-      <PageHeader eyebrow={`With ${org}`} title={market.name} lead="What's coming up, what needs doing, and the latest from the Market." />
+      <PageHeader eyebrow={fill(P.partner.event.eyebrow, { org })} title={market.name} lead={P.partner.event.lead} />
 
       <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-5 max-desktop:grid-cols-1">
         <div className="grid grid-cols-1 gap-5">
-          <Panel title={next ? "Next date" : "Dates"}>
+          <Panel title={next ? P.partner.event.nextDate : P.partner.event.dates}>
             {next ? (
               <div className="grid grid-cols-1 gap-4">
                 <div className="flex items-start gap-4">
@@ -46,14 +49,14 @@ export default async function PartnerOverview({ params }: PageProps<"/partner/[m
                 </div>
               </div>
             ) : (
-              <EmptyState title="No upcoming dates" />
+              <EmptyState title={P.partner.event.noDates.title} />
             )}
           </Panel>
           <TaskList {...planning} />
         </div>
         <div className="grid grid-cols-1 gap-5">
           <NotesThread {...planning} />
-          <Panel title="Updates to vendors" action={<SmartLink href={`/partner/${marketId}/updates`} className="tap-target brand-link font-sans text-[15px] font-bold">All updates</SmartLink>}>
+          <Panel title={P.partner.event.updates} action={<SmartLink href={`/partner/${marketId}/updates`} className="tap-target brand-link font-sans text-[15px] font-bold">{P.partner.event.allUpdates}</SmartLink>}>
             {updates.length ? (
               <ul className="m-0 grid list-none gap-2 p-0">
                 {updates.slice(0, 3).map((u) => (
@@ -64,7 +67,7 @@ export default async function PartnerOverview({ params }: PageProps<"/partner/[m
                 ))}
               </ul>
             ) : (
-              <EmptyState title="No updates yet" />
+              <EmptyState title={P.partner.event.noUpdates.title} />
             )}
             <div className="mt-4">
               <Button href={`/partner/${marketId}/updates/new`} variant="accent" size="sm" icon="mail">Write to vendors</Button>

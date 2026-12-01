@@ -10,10 +10,12 @@ import { logisticsFormFields } from "@/components/portal/logistics";
 import { getRoster } from "@/lib/portal/data";
 import { isPortalDemo } from "@/lib/portal/demo";
 import { formatTime } from "@/content/format";
+import { getCopy } from "@/content/cms";
 
 export const metadata = { title: "Roster" };
 
 export default async function RosterPage({ params, searchParams }: PageProps<"/admin/markets/[id]/[dateId]">) {
+  const P = await getCopy("portalCopy");
   const user = await requireAdmin();
   const [{ id, dateId }, sp] = await Promise.all([params, searchParams]);
   const roster = await getRoster(dateId);
@@ -47,7 +49,7 @@ export default async function RosterPage({ params, searchParams }: PageProps<"/a
         }
       />
 
-      <Panel title="Logistics" id="logistics" className="mt-6 max-w-[820px]">
+      <Panel title={P.admin.date.logistics} id="logistics" className="mt-6 max-w-[820px]">
         <AdminForm
           action={saveDateLogisticsAction}
           submitLabel="Save logistics"
@@ -55,7 +57,7 @@ export default async function RosterPage({ params, searchParams }: PageProps<"/a
         />
       </Panel>
 
-      <Panel title="Change this date" className="mt-6 max-w-[820px]">
+      <Panel title={P.admin.date.change} className="mt-6 max-w-[820px]">
         <p className="mt-0 font-sans text-[15px] leading-[22px] text-ink-muted">Weather, a venue change? Mark it here so vendors see it, then post an update with the details.</p>
         <form action={setDateStatusAction} className="flex flex-wrap gap-2">
           <input type="hidden" name="dateId" value={dateId} />

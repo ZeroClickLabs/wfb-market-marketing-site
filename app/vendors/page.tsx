@@ -1,63 +1,72 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Button, CircleTile, SectionHeading, VendorCard } from "@/components/wfb";
-import { Band, Edge, PageIntro, SiteShell, VendorDirectory, type DirectoryVendor, TileGrid } from "@/components/site";
-import { MakersSection, StripeEdge } from "@/components/argo/parts";
+import { Band, PageIntro, SectionedShell, VendorDirectory, type DirectoryVendor, TileGrid } from "@/components/site";
+import { MakersSection } from "@/components/argo/parts";
 import { ARGO_ROOT } from "@/components/argo/styles";
-import { argoPath } from "@/content/argo";
-import { vendorCardProps, whatYoullFind } from "@/content/home";
-import { vendors } from "@/content/vendors";
+import { getCopy, getVendors } from "@/content/cms";
+import { vendorCardProps } from "@/content/vendor-card";
+import { pageMetadata } from "@/content/metadata";
 
-export const metadata: Metadata = {
-  title: "Meet the makers",
-  description: "The local makers coming to Christmas at The Argo, and what you'll find at the Whitefish Bay Farmers Market when it opens in summer 2027.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata((await getCopy("vendorsPage")).seo);
+}
 
-const directory: DirectoryVendor[] = vendors.map((v) => ({
-  card: vendorCardProps(v),
-  categories: v.categories,
-  acceptsSnap: !!v.snap,
-  searchText: [v.name, v.description, ...v.products].join(" "),
-}));
-
-export default function VendorsPage() {
+export default async function VendorsPage() {
+  const [c, home, vendors] = await Promise.all([getCopy("vendorsPage"), getCopy("homePage"), getVendors()]);
+  const directory: DirectoryVendor[] = vendors.map((v) => ({
+    card: vendorCardProps(v),
+    categories: v.categories,
+    acceptsSnap: !!v.snap,
+    searchText: [v.name, v.description, ...v.products].join(" "),
+  }));
   return (
-    <SiteShell section="vendors">
-      <PageIntro
-        eyebrow="Grown and made close to home"
-        title="Meet the makers"
-        lead="Our Summer Market vendors will be announced in spring 2027. Coming soon: the local makers at Christmas at The Argo."
-        actions={<Button variant="accent" iconAfter="arrow-right" href={argoPath}>Christmas at The Argo</Button>}
-      />
-
-      {/* The Argo's makers, in the event's own look. */}
-      <StripeEdge />
-      <div className={ARGO_ROOT}><MakersSection /></div>
-      <StripeEdge />
-
-      {directory.length ? (
-        <Band ground="canvas">
-          <SectionHeading eyebrow="Every Saturday" title="Summer Market vendors" />
-          <Suspense fallback={<div className="wfb-grid">{directory.map((v) => <VendorCard key={v.card.name} {...v.card} />)}</div>}>
-            <VendorDirectory vendors={directory} />
-          </Suspense>
-        </Band>
-      ) : (
-        <Band ground="canvas">
-          <SectionHeading eyebrow="Coming summer 2027" title="What you'll find" lead="We'll introduce every grower, baker and maker here as they sign on." />
-          <TileGrid compact>
-            {whatYoullFind.map((t) => <CircleTile key={t.label} label={t.label} illustration={t.illustration} tone={t.tone} note={t.note} />)}
-          </TileGrid>
-        </Band>
-      )}
-
-      <Edge from="canvas" to="kraft" />
-      <Band ground="kraft">
-        <SectionHeading eyebrow="Grow it, bake it, make it" title="Sell with us" lead="Applications for the 2027 Summer Market are open. We're looking for growers and makers from within 100 miles of the lake." />
-        <div className="wfb-row justify-center">
-          <Button variant="outline" iconAfter="arrow-right" href="/apply">Apply to sell</Button>
-        </div>
-      </Band>
-    </SiteShell>
+    <SectionedShell
+      section="vendors"
+      layout={c.sections}
+      intro={
+        <PageIntro
+          eyebrow={c.intro.eyebrow}
+          title={c.intro.title}
+          lead={c.intro.lead || undefined}
+          actions={c.intro.button.label ? <Button variant="accent" iconAfter="arrow-right" href={c.intro.button.href}>{c.intro.button.label}</Button> : undefined}
+        />
+      }
+      defs={{
+        // The Argo's makers, in the event's own look.
+        argoMakers: { ground: "argo", render: () => <div className={ARGO_ROOT}><MakersSection /></div> },
+        directory: {
+          ground: "canvas",
+          render: () => directory.length ? (
+            <Band ground="canvas">
+              <SectionHeading eyebrow={c.directory.eyebrow} title={c.directory.title} lead={c.directory.lead || undefined} />
+              <Suspense fallback={<div className="wfb-grid">{directory.map((v) => <VendorCard key={v.card.name} {...v.card} />)}</div>}>
+                <VendorDirectory vendors={directory} />
+              </Suspense>
+            </Band>
+          ) : (
+            <Band ground="canvas">
+              <SectionHeading eyebrow={c.empty.eyebrow} title={c.empty.title} lead={c.empty.lead || undefined} />
+              <TileGrid compact>
+                {home.whatYoullFind.map((t) => <CircleTile key={t.label} label={t.label} illustration={t.illustration} tone={t.tone} note={t.note} />)}
+              </TileGrid>
+            </Band>
+          ),
+        },
+        sell: {
+          ground: "kraft",
+          render: () => (
+            <Band ground="kraft">
+              <SectionHeading eyebrow={c.sell.eyebrow} title={c.sell.title} lead={c.sell.lead || undefined} />
+              {c.sell.button.label ? (
+                <div className="wfb-row justify-center">
+                  <Button variant="outline" iconAfter="arrow-right" href={c.sell.button.href}>{c.sell.button.label}</Button>
+                </div>
+              ) : null}
+            </Band>
+          ),
+        },
+      }}
+    />
   );
 }

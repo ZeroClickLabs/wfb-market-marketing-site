@@ -3,14 +3,16 @@ import { ADMIN_NAV, PortalFrame } from "@/components/portal/PortalShell";
 import { PageHeader, Panel } from "@/components/portal/ui";
 import { AdminForm } from "@/components/portal/AdminForm";
 import { createMarketAction } from "@/app/admin/actions";
+import { getCopy } from "@/content/cms";
 
 export const metadata = { title: "New market" };
 
 export default async function NewMarketPage() {
+  const P = await getCopy("portalCopy");
   const user = await requireAdmin();
   return (
     <PortalFrame user={user} nav={ADMIN_NAV} current="/admin/markets">
-      <PageHeader title="New market" back={{ href: "/admin/markets", label: "Markets" }} lead="Name it, then add its dates: one event, or every week for a season." />
+      <PageHeader title={P.admin.newMarket.title} back={{ href: "/admin/markets", label: P.admin.markets.title }} lead={P.admin.newMarket.lead} />
       <Panel className="max-w-[640px]">
         <AdminForm
           action={createMarketAction}

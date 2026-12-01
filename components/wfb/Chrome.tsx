@@ -6,8 +6,8 @@ import { Illustration, Logo, type IllustrationName } from "./Logo";
 import { MobileMenu } from "./MobileMenu";
 import { NewsletterForm } from "./NewsletterForm";
 import { cx, SmartLink, type Tone } from "./utils";
-import { site } from "@/content/site";
-import { isPast } from "@/content/format";
+import { fill } from "@/sanity/fields";
+import type { SiteSettings } from "@/content/defaults/site";
 
 export interface AnnouncementBarProps {
   children: ReactNode;
@@ -41,7 +41,7 @@ export interface SiteHeaderProps {
   className?: string;
 }
 
-export function SiteHeader({ links = site.nav, cta = site.headerCta, status = isPast(site.statusUntil) ? site.statusAfter : site.status, homeHref = "/", className }: SiteHeaderProps) {
+export function SiteHeader({ links = [], cta = null, homeHref = "/", className }: SiteHeaderProps) {
   const navLinks = (
     <>
       {links.map((l) => (
@@ -95,7 +95,8 @@ export function NewsletterBand({ title, text, illustration = "sunflower", classN
   );
 }
 
-export function SiteFooter({ year = new Date().getFullYear(), above = "sage", className }: { year?: number; /** Tone of the section above, shown behind the wave. */ above?: Tone; className?: string }) {
+export function SiteFooter({ site, year = new Date().getFullYear(), above = "sage", className }: { site: SiteSettings; year?: number; /** Tone of the section above, shown behind the wave. */ above?: Tone; className?: string }) {
+  const f = site.footer;
   return (
     <footer className={cx("wfb", "wfb-footer", className)}>
       <SectionEdge kind="wave" tone="deep" ground={above} />
@@ -103,22 +104,22 @@ export function SiteFooter({ year = new Date().getFullYear(), above = "sage", cl
         <div className="wfb-footer-top">
           <div className="wfb-footer-logo"><Logo variant="badge" width={180} /></div>
           <div>
-            <h2 className="wfb-footer-h">Visit</h2>
+            <h2 className="wfb-footer-h">{f.visitHeading}</h2>
             <p>{site.footerVisit.map((line, i) => <span key={line}>{i ? <br /> : null}{line}</span>)}</p>
-            <p className="wfb-footer-script">See you by the lake</p>
+            {f.script ? <p className="wfb-footer-script">{f.script}</p> : null}
           </div>
           <div>
-            <h2 className="wfb-footer-h">Explore</h2>
+            <h2 className="wfb-footer-h">{f.exploreHeading}</h2>
             <ul>
               {site.footerExplore.map((l) => <li key={l.label}><SmartLink href={l.href}>{l.label}</SmartLink></li>)}
             </ul>
           </div>
           <div>
-            <h2 className="wfb-footer-h">Say hello</h2>
+            <h2 className="wfb-footer-h">{f.helloHeading}</h2>
             <ul>
               <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
-              <li><SmartLink href="/contact">Contact us</SmartLink></li>
-              <li><SmartLink href="/get-involved/sell">Apply to sell</SmartLink></li>
+              <li><SmartLink href="/contact">{f.contactLabel}</SmartLink></li>
+              <li><SmartLink href={f.applyHref || "/get-involved/sell"}>{f.applyLabel}</SmartLink></li>
             </ul>
             <div className="wfb-social">
               <a href={site.social.instagram} aria-label="Instagram"><Icon name="instagram" size={18} /></a>
@@ -128,8 +129,8 @@ export function SiteFooter({ year = new Date().getFullYear(), above = "sage", cl
           </div>
         </div>
         <div className="wfb-footer-legal">
-          <span>© {year} Whitefish Bay Farmers Market Corp · a non-profit organization</span>
-          <span><SmartLink href="/privacy">Privacy</SmartLink> · <SmartLink href="/accessibility">Accessibility</SmartLink></span>
+          <span>{fill(f.legal, { year })}</span>
+          <span><SmartLink href="/privacy">{f.privacyLabel}</SmartLink> · <SmartLink href="/accessibility">{f.accessibilityLabel}</SmartLink></span>
         </div>
       </div>
     </footer>

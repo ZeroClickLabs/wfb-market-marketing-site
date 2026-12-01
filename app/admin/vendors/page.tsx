@@ -5,6 +5,7 @@ import { ADMIN_NAV, PortalFrame } from "@/components/portal/PortalShell";
 import { AdminTable, EmptyState, PageHeader, VENDOR_STATUS_OPTIONS, VendorStatusBadge, categoryLabels } from "@/components/portal/ui";
 import { listAllMarkets, listVendors } from "@/lib/portal/data";
 import type { AdminVendor, VendorStatus } from "@/lib/portal/types";
+import { getCategoryLabels, getCopy } from "@/content/cms";
 
 export const metadata = { title: "Vendors" };
 
@@ -15,6 +16,8 @@ function portalState(v: AdminVendor) {
 }
 
 export default async function VendorsPage({ searchParams }: PageProps<"/admin/vendors">) {
+  const P = await getCopy("portalCopy");
+  const labels = await getCategoryLabels();
   const user = await requireAdmin();
   const sp = await searchParams;
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
@@ -25,7 +28,7 @@ export default async function VendorsPage({ searchParams }: PageProps<"/admin/ve
 
   return (
     <PortalFrame user={user} nav={ADMIN_NAV} current="/admin/vendors">
-      <PageHeader eyebrow="Everyone we work with" title="Vendors" lead="Leads, applicants and active vendors in one list. Add anyone you're talking to, then invite them to the portal.">
+      <PageHeader eyebrow={P.admin.vendors.eyebrow} title={P.admin.vendors.title} lead={P.admin.vendors.lead}>
         <Button href="/admin/vendors/new" variant="accent" icon="basket">Add vendor</Button>
       </PageHeader>
 
@@ -48,7 +51,7 @@ export default async function VendorsPage({ searchParams }: PageProps<"/admin/ve
             <tr key={v.id}>
               <td>
                 <SmartLink href={`/admin/vendors/${v.id}`} className="tap-target font-extrabold text-ink underline decoration-2 underline-offset-2 hover:text-bay">{v.name}</SmartLink>
-                <span className="block text-[14px] text-ink-muted">{[v.town, categoryLabels(v.categories)].filter(Boolean).join(" · ")}</span>
+                <span className="block text-[14px] text-ink-muted">{[v.town, categoryLabels(v.categories, labels)].filter(Boolean).join(" · ")}</span>
               </td>
               <td><VendorStatusBadge status={v.status} />{v.profilePendingReview ? <span className="mt-1 block text-[13px] font-bold text-heirloom-text">Profile to review</span> : null}</td>
               <td>{v.marketIds.map((id) => marketName.get(id)).filter(Boolean).join(", ") || <span className="text-ink-muted">None yet</span>}</td>
@@ -65,7 +68,7 @@ export default async function VendorsPage({ searchParams }: PageProps<"/admin/ve
           ))}
         </AdminTable>
       ) : (
-        <EmptyState title="No vendors match">Try a different search or clear the filters.</EmptyState>
+        <EmptyState title={P.admin.vendors.empty.title}>{P.admin.vendors.empty.text}</EmptyState>
       )}
     </PortalFrame>
   );

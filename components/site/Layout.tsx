@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { AnnouncementBar, NewsletterBand, SectionEdge, SectionHeading, SiteFooter, SiteHeader, type Tone } from "@/components/wfb";
 import { cx } from "@/components/wfb/utils";
 import { isPast } from "@/content/format";
-import { site, type SectionKey } from "@/content/site";
+import { getSite } from "@/content/cms";
+import type { SectionKey, SiteSettings } from "@/content/defaults/site";
 
 export interface SiteShellProps {
   children: ReactNode;
@@ -11,7 +12,7 @@ export interface SiteShellProps {
   /** "dark" is the Night Market theme. */
   theme?: "light" | "dark";
   /** Defaults to the site-wide announcement; null hides it. */
-  announcement?: typeof site.announcement;
+  announcement?: SiteSettings["announcement"] | null;
   newsletter?: boolean;
   /** Tone of the last band, shown behind the footer's wave when there's no newsletter. */
   footerAbove?: Tone;
@@ -21,24 +22,26 @@ export interface SiteShellProps {
 }
 
 /** Announcement → header → notice → page → newsletter → footer, on every page. */
-export function SiteShell({ children, section, theme = "light", announcement = site.announcement, newsletter = true, footerAbove = "canvas", notice, className }: SiteShellProps) {
+export async function SiteShell({ children, section, theme = "light", announcement, newsletter = true, footerAbove = "canvas", notice, className }: SiteShellProps) {
+  const site = await getSite();
   const links = site.nav.map((l) => ({ label: l.label, href: l.href, current: l.key === section }));
-  const bar = announcement && !(announcement.until && isPast(announcement.until)) ? announcement : null;
+  const a = announcement === undefined ? site.announcement : announcement;
+  const bar = a && a.show !== false && a.text && !(a.until && isPast(a.until)) ? a : null;
   return (
     <div className={cx("wfb", theme === "dark" && "min-h-screen bg-canvas text-ink", className)} data-theme={theme === "dark" ? "dark" : undefined}>
       {bar ? (
-        <AnnouncementBar label={bar.label} href={bar.href} linkText={bar.linkText}>{bar.text}</AnnouncementBar>
+        <AnnouncementBar label={bar.label || undefined} href={bar.href || undefined} linkText={bar.linkText || undefined}>{bar.text}</AnnouncementBar>
       ) : null}
-      <SiteHeader links={links} />
+      <SiteHeader links={links} cta={site.headerCta.label ? { label: site.headerCta.label, href: site.headerCta.href, icon: site.headerCta.icon || undefined } : null} />
       <main id="main">
         {notice ? (
           // The rule under the notice separates it from the page intro below.
           <div className="border-b-2 border-ink bg-canvas pt-[76px] pb-5"><div className="wfb-container">{notice}</div></div>
         ) : null}
         {children}
-        {newsletter ? <NewsletterBand /> : null}
+        {newsletter ? <NewsletterBand title={site.newsletter.title} text={site.newsletter.text} /> : null}
       </main>
-      <SiteFooter above={newsletter ? "sage" : footerAbove} />
+      <SiteFooter site={site} above={newsletter ? "sage" : footerAbove} />
     </div>
   );
 }

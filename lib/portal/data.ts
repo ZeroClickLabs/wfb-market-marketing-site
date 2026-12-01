@@ -5,6 +5,8 @@
 import { isPortalDemo } from "./demo";
 import * as demo from "./data-demo";
 import * as live from "./data-live";
+import { getCmsGuides } from "@/content/cms";
+import type { PortalGuide } from "./types";
 
 // Typed as the preview's module, so the live one must offer every function with the same signature.
 const impl = (): typeof demo => (isPortalDemo() ? demo : live);
@@ -19,7 +21,21 @@ export const respond = (...args: Parameters<typeof demo.respond>) => impl().resp
 export const listUpdates = (...args: Parameters<typeof demo.listUpdates>) => impl().listUpdates(...args);
 export const getUpdate = (...args: Parameters<typeof demo.getUpdate>) => impl().getUpdate(...args);
 export const markUpdateRead = (...args: Parameters<typeof demo.markUpdateRead>) => impl().markUpdateRead(...args);
-export const listGuides = (...args: Parameters<typeof demo.listGuides>) => impl().listGuides(...args);
+/**
+ * Guides for a market's date pages. Once Sanity is connected they're written in the Studio and matched
+ * to a market by its kind (summer, night, pop-up, winter); until then they come from the portal's own table.
+ */
+async function guidesFromSanity(marketId: string): Promise<PortalGuide[] | null> {
+  const guides = await getCmsGuides();
+  if (!guides) return null;
+  const market = await impl().getMarketById(marketId);
+  return guides
+    .filter((g) => !g.marketKind || g.marketKind === market?.kind)
+    .map((g) => ({ id: g.id, title: g.title, body: g.body, marketId: g.marketKind ? marketId : null }));
+}
+
+export const listGuides = async (...args: Parameters<typeof demo.listGuides>) =>
+  (args[0] ? await guidesFromSanity(args[0]) : null) ?? impl().listGuides(...args);
 export const listAssets = (...args: Parameters<typeof demo.listAssets>) => impl().listAssets(...args);
 export const updateProfile = (...args: Parameters<typeof demo.updateProfile>) => impl().updateProfile(...args);
 export const setEmailUpdates = (...args: Parameters<typeof demo.setEmailUpdates>) => impl().setEmailUpdates(...args);
@@ -68,7 +84,8 @@ export const setMarketStall = (...args: Parameters<typeof demo.setMarketStall>) 
 export const listMarketUpdates = (...args: Parameters<typeof demo.listMarketUpdates>) => impl().listMarketUpdates(...args);
 export const listMarketAssets = (...args: Parameters<typeof demo.listMarketAssets>) => impl().listMarketAssets(...args);
 export const deleteMarketAsset = (...args: Parameters<typeof demo.deleteMarketAsset>) => impl().deleteMarketAsset(...args);
-export const listMarketGuides = (...args: Parameters<typeof demo.listMarketGuides>) => impl().listMarketGuides(...args);
+export const listMarketGuides = async (...args: Parameters<typeof demo.listMarketGuides>) =>
+  (await guidesFromSanity(args[0])) ?? impl().listMarketGuides(...args);
 export const listTasks = (...args: Parameters<typeof demo.listTasks>) => impl().listTasks(...args);
 export const listTasksDue = (...args: Parameters<typeof demo.listTasksDue>) => impl().listTasksDue(...args);
 export const addTask = (...args: Parameters<typeof demo.addTask>) => impl().addTask(...args);

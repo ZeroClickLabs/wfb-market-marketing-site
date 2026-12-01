@@ -5,9 +5,9 @@ import { Button, Notice, Select, TextField } from "@/components/wfb";
 import { cx } from "@/components/wfb/utils";
 import { createClient } from "@/lib/supabase/client";
 import { preparePhotoUpload, submitApplication } from "@/app/apply/actions";
-import {
-  APPLY_CATEGORIES, EMPTY_ANSWERS, MAX_PHOTOS, STALL_SIZES, STEPS, YEARS_SELLING, fieldErrors, websiteUrl, type Answers,
-} from "@/lib/apply/schema";
+import { EMPTY_ANSWERS, MAX_PHOTOS, STEPS, fieldErrors, websiteUrl, type Answers } from "@/lib/apply/schema";
+import type { ApplyCopy } from "@/content/copy/apply";
+import { fill } from "@/sanity/fields";
 
 // The vendor application: five short steps, checked one at a time, then a confirmation. Built for a
 // phone opened from an Instagram bio, so answers are kept in this browser (not photos) in case the
@@ -41,7 +41,18 @@ const stepFromUrl = () => {
   return Number.isInteger(n) && n >= 1 && n <= STEPS.length ? n - 1 : 0;
 };
 
-export function ApplyForm({ instagramHref }: { instagramHref?: string }) {
+export interface ApplyFormProps {
+  instagramHref?: string;
+  /** The form's words (Sanity: Apply to sell). */
+  copy: ApplyCopy;
+  /** Category keys and their labels. */
+  categories: { value: string; label: string }[];
+  stallSizes: string[];
+  yearsSelling: string[];
+}
+
+export function ApplyForm({ instagramHref, copy: t, categories, stallSizes, yearsSelling }: ApplyFormProps) {
+  const stepTitle = (i: number) => t.steps[STEPS[i].key] || STEPS[i].title;
   const [answers, setAnswers] = useState<Answers>(EMPTY_ANSWERS);
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -202,12 +213,12 @@ export function ApplyForm({ instagramHref }: { instagramHref?: string }) {
   if (done !== null) {
     return (
       <div className="grid gap-4">
-        <h2 ref={heading} tabIndex={-1} className="m-0 font-display text-[44px] leading-[46px] font-normal uppercase outline-none max-tablet:text-[38px] max-tablet:leading-[40px]">Thanks, {done}</h2>
-        <p className="m-0 font-sans text-[18px] leading-[28px]">We&rsquo;ve got your application. Our vendor committee reads every one, and we&rsquo;ll be in touch within two weeks.</p>
-        <p className="m-0 font-sans text-[16px] leading-[25px] text-ink-muted">We&rsquo;ve also sent a copy of what happens next to your email.</p>
+        <h2 ref={heading} tabIndex={-1} className="m-0 font-display text-[44px] leading-[46px] font-normal uppercase outline-none max-tablet:text-[38px] max-tablet:leading-[40px]">{fill(t.thanksTitle, { name: done })}</h2>
+        <p className="m-0 font-sans text-[18px] leading-[28px]">{t.thanksText}</p>
+        {t.thanksEmail ? <p className="m-0 font-sans text-[16px] leading-[25px] text-ink-muted">{t.thanksEmail}</p> : null}
         {instagramHref ? (
           <div className="flex flex-wrap gap-3">
-            <Button variant="outline" href={instagramHref}>Follow us on Instagram</Button>
+            <Button variant="outline" href={instagramHref}>{t.instagramButton}</Button>
           </div>
         ) : null}
       </div>
@@ -227,42 +238,42 @@ export function ApplyForm({ instagramHref }: { instagramHref?: string }) {
 
       <div className="grid gap-2">
         <p className="m-0 font-sans text-[13px] leading-[16px] font-extrabold uppercase tracking-[.12em] text-ink-muted" aria-live="polite">
-          Step {step + 1} of {STEPS.length}<span aria-hidden="true"> · </span><span className="sr-only">: </span>{current.title}
+          {fill(t.progress, { step: step + 1, total: STEPS.length })}<span aria-hidden="true"> · </span><span className="sr-only">: </span>{stepTitle(step)}
         </p>
         <div className="h-3 overflow-hidden rounded-pill border-2 border-ink bg-paper" aria-hidden="true">
           <div className="h-full bg-kale transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
         </div>
       </div>
 
-      <h2 ref={heading} tabIndex={-1} className="m-0 font-display text-[40px] leading-[42px] font-normal uppercase outline-none max-tablet:text-[34px] max-tablet:leading-[36px]">{current.title}</h2>
+      <h2 ref={heading} tabIndex={-1} className="m-0 font-display text-[40px] leading-[42px] font-normal uppercase outline-none max-tablet:text-[34px] max-tablet:leading-[36px]">{stepTitle(step)}</h2>
 
       {message ? <Notice tone="warning">{message}</Notice> : null}
 
       {current.key === "you" ? (
-        <Fieldset legend="About you">
-          <div {...field("name")}><TextField name="name" label="Your name" required autoComplete="name" value={answers.name} onChange={(e) => set("name", e.target.value)} error={err("name")} /></div>
-          <div {...field("email")}><TextField name="email" type="email" label="Email" required autoComplete="email" inputMode="email" value={answers.email} onChange={(e) => set("email", e.target.value)} error={err("email")} hint="We'll reply here." /></div>
-          <div {...field("phone")}><TextField name="phone" type="tel" label="Phone (optional)" autoComplete="tel" value={answers.phone} onChange={(e) => set("phone", e.target.value)} error={err("phone")} /></div>
+        <Fieldset legend={stepTitle(0)}>
+          <div {...field("name")}><TextField name="name" label={t.nameLabel} required autoComplete="name" value={answers.name} onChange={(e) => set("name", e.target.value)} error={err("name")} /></div>
+          <div {...field("email")}><TextField name="email" type="email" label={t.emailLabel} required autoComplete="email" inputMode="email" value={answers.email} onChange={(e) => set("email", e.target.value)} error={err("email")} hint={t.emailHint || undefined} /></div>
+          <div {...field("phone")}><TextField name="phone" type="tel" label={t.phoneLabel} autoComplete="tel" value={answers.phone} onChange={(e) => set("phone", e.target.value)} error={err("phone")} /></div>
         </Fieldset>
       ) : null}
 
       {current.key === "business" ? (
-        <Fieldset legend="Your business">
-          <div {...field("business")}><TextField name="business" label="Business name" required autoComplete="organization" value={answers.business} onChange={(e) => set("business", e.target.value)} error={err("business")} /></div>
-          <div {...field("town")}><TextField name="town" label="Where is your farm or kitchen?" required hint="Town and state, like “Cedarburg, WI”." value={answers.town} onChange={(e) => set("town", e.target.value)} error={err("town")} /></div>
-          <div {...field("category")}><Select name="category" label="What do you mainly sell?" required options={APPLY_CATEGORIES} placeholder="Choose one" value={answers.category} onChange={(e) => set("category", e.target.value)} error={err("category")} /></div>
-          <div {...field("products")}><TextField name="products" multiline label="Tell us about your products" required hint="What you grow or make, and how." value={answers.products} onChange={(e) => set("products", e.target.value)} error={err("products")} /></div>
+        <Fieldset legend={stepTitle(1)}>
+          <div {...field("business")}><TextField name="business" label={t.businessLabel} required autoComplete="organization" value={answers.business} onChange={(e) => set("business", e.target.value)} error={err("business")} /></div>
+          <div {...field("town")}><TextField name="town" label={t.townLabel} required hint={t.townHint || undefined} value={answers.town} onChange={(e) => set("town", e.target.value)} error={err("town")} /></div>
+          <div {...field("category")}><Select name="category" label={t.categoryLabel} required options={categories} placeholder={t.choose} value={answers.category} onChange={(e) => set("category", e.target.value)} error={err("category")} /></div>
+          <div {...field("products")}><TextField name="products" multiline label={t.productsLabel} required hint={t.productsHint || undefined} value={answers.products} onChange={(e) => set("products", e.target.value)} error={err("products")} /></div>
         </Fieldset>
       ) : null}
 
       {current.key === "work" ? (
-        <Fieldset legend="Show us your work" hint="Add photos of your products or stall, your Instagram, or a website. Any one is enough.">
+        <Fieldset legend={stepTitle(2)} hint={t.workHint || undefined}>
           {errors.work ? <p className="wfb-field-error m-0" role="alert">{errors.work}</p> : null}
-          <div {...field("instagram")}><TextField name="instagram" label="Instagram (optional)" placeholder="@yourfarm" autoCapitalize="none" autoCorrect="off" value={answers.instagram} onChange={(e) => set("instagram", e.target.value)} error={err("instagram")} /></div>
-          <div {...field("website")}><TextField name="website" type="url" inputMode="url" label="Website (optional)" placeholder="yourfarm.com" autoCapitalize="none" value={answers.website} onChange={(e) => set("website", e.target.value)} error={err("website")} /></div>
+          <div {...field("instagram")}><TextField name="instagram" label={t.instagramLabel} placeholder="@yourfarm" autoCapitalize="none" autoCorrect="off" value={answers.instagram} onChange={(e) => set("instagram", e.target.value)} error={err("instagram")} /></div>
+          <div {...field("website")}><TextField name="website" type="url" inputMode="url" label={t.websiteLabel} placeholder="yourfarm.com" autoCapitalize="none" value={answers.website} onChange={(e) => set("website", e.target.value)} error={err("website")} /></div>
           <div className="grid gap-2" {...field("photos")}>
-            <span className="wfb-field-label">Photos (optional)</span>
-            <p className="wfb-field-hint">Up to {MAX_PHOTOS} photos, 10 MB each. JPG, PNG or HEIC.</p>
+            <span className="wfb-field-label">{t.photosLabel}</span>
+            <p className="wfb-field-hint">{fill(t.photosHint, { max: MAX_PHOTOS })}</p>
             {photos.length ? (
               <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3 p-0">
                 {photos.map((p) => (
@@ -271,10 +282,10 @@ export function ApplyForm({ instagramHref }: { instagramHref?: string }) {
                     <img src={p.preview} alt="" className="aspect-square w-full rounded-sm bg-kraft object-cover" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
                     <span className="truncate font-sans text-[13px] leading-[18px]" title={p.name}>{p.name}</span>
                     <span className={cx("font-sans text-[13px] leading-[18px] font-bold", p.status === "failed" ? "text-heirloom-text" : p.status === "done" ? "text-kale-text" : "text-ink-muted")}>
-                      {p.status === "uploading" ? "Uploading…" : p.status === "done" ? "Uploaded" : "Didn't upload. Remove it and try again."}
+                      {p.status === "uploading" ? t.uploading : p.status === "done" ? t.uploaded : t.uploadFailed}
                     </span>
                     <button type="button" onClick={() => removePhoto(p.key)} className="min-h-[44px] cursor-pointer rounded-pill border-2 border-ink bg-paper px-3 font-sans text-[13px] font-extrabold uppercase tracking-[.1em] text-ink hover:bg-kraft focus-visible:[outline:3px_solid_var(--focus)] focus-visible:[outline-offset:2px]">
-                      Remove<span className="sr-only"> {p.name}</span>
+                      {t.removePhoto}<span className="sr-only"> {p.name}</span>
                     </button>
                   </li>
                 ))}
@@ -282,7 +293,7 @@ export function ApplyForm({ instagramHref }: { instagramHref?: string }) {
             ) : null}
             {photos.length < MAX_PHOTOS ? (
               <label className="wfb-btn wfb-btn-outline w-fit cursor-pointer focus-within:[outline:3px_solid_var(--focus)] focus-within:[outline-offset:2px]">
-                <span>{photos.length ? "Add more photos" : "Add photos"}</span>
+                <span>{photos.length ? t.addMorePhotos : t.addPhotos}</span>
                 <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple onChange={addPhotos} className="sr-only" />
               </label>
             ) : null}
@@ -293,22 +304,22 @@ export function ApplyForm({ instagramHref }: { instagramHref?: string }) {
 
       {current.key === "stall" ? (
         <>
-          <YesNo name="needsPower" legend="Do you need power at your stall?" value={answers.needsPower} onChange={(v) => set("needsPower", v)} error={err("needsPower")} />
-          <YesNo name="needsVehicle" legend="Does your vehicle need to stay at your stall?" value={answers.needsVehicle} onChange={(v) => set("needsVehicle", v)} error={err("needsVehicle")} />
-          <div {...field("stallSize")}><Select name="stallSize" label="Stall size" required options={[...STALL_SIZES]} placeholder="Choose one" value={answers.stallSize} onChange={(e) => set("stallSize", e.target.value)} error={err("stallSize")} /></div>
-          <div {...field("yearsSelling")}><Select name="yearsSelling" label="How long have you been selling?" required options={[...YEARS_SELLING]} placeholder="Choose one" value={answers.yearsSelling} onChange={(e) => set("yearsSelling", e.target.value)} error={err("yearsSelling")} /></div>
-          <div {...field("otherMarkets")}><TextField name="otherMarkets" multiline label="Other markets or shops you sell at (optional)" value={answers.otherMarkets} onChange={(e) => set("otherMarkets", e.target.value)} error={err("otherMarkets")} /></div>
+          <YesNo name="needsPower" legend={t.powerQuestion} yes={t.yes} no={t.no} value={answers.needsPower} onChange={(v) => set("needsPower", v)} error={err("needsPower")} />
+          <YesNo name="needsVehicle" legend={t.vehicleQuestion} yes={t.yes} no={t.no} value={answers.needsVehicle} onChange={(v) => set("needsVehicle", v)} error={err("needsVehicle")} />
+          <div {...field("stallSize")}><Select name="stallSize" label={t.stallSizeLabel} required options={stallSizes} placeholder={t.choose} value={answers.stallSize} onChange={(e) => set("stallSize", e.target.value)} error={err("stallSize")} /></div>
+          <div {...field("yearsSelling")}><Select name="yearsSelling" label={t.yearsLabel} required options={yearsSelling} placeholder={t.choose} value={answers.yearsSelling} onChange={(e) => set("yearsSelling", e.target.value)} error={err("yearsSelling")} /></div>
+          <div {...field("otherMarkets")}><TextField name="otherMarkets" multiline label={t.otherMarketsLabel} value={answers.otherMarkets} onChange={(e) => set("otherMarkets", e.target.value)} error={err("otherMarkets")} /></div>
         </>
       ) : null}
 
-      {current.key === "review" ? <Review answers={answers} photos={photos.filter((p) => p.status === "done").length} onEdit={goTo} /> : null}
+      {current.key === "review" ? <Review t={t} stepTitle={stepTitle} categoryLabel={(k) => categories.find((c) => c.value === k)?.label ?? k} answers={answers} photos={photos.filter((p) => p.status === "done").length} onEdit={goTo} /> : null}
 
       <div className="flex flex-wrap items-center gap-3 border-0 border-t-2 border-dashed border-hairline pt-5">
-        {step > 0 ? <Button type="button" variant="outline" onClick={() => goTo(step - 1)} disabled={sending}>Back</Button> : null}
+        {step > 0 ? <Button type="button" variant="outline" onClick={() => goTo(step - 1)} disabled={sending}>{t.back}</Button> : null}
         {step < LAST ? (
-          <Button type="submit" variant="primary" iconAfter="arrow-right" className="ml-auto">Next</Button>
+          <Button type="submit" variant="primary" iconAfter="arrow-right" className="ml-auto">{t.next}</Button>
         ) : (
-          <Button type="submit" variant="accent" className="ml-auto" disabled={sending}>{sending ? "Sending…" : "Send application"}</Button>
+          <Button type="submit" variant="accent" className="ml-auto" disabled={sending}>{sending ? t.sending : t.send}</Button>
         )}
       </div>
     </form>
@@ -336,14 +347,14 @@ function Group({ name, legend, hint, error, children }: { name: string; legend: 
   );
 }
 
-function YesNo({ name, legend, value, onChange, error }: { name: string; legend: string; value: string; onChange: (v: string) => void; error?: string }) {
+function YesNo({ name, legend, yes, no, value, onChange, error }: { name: string; legend: string; yes: string; no: string; value: string; onChange: (v: string) => void; error?: string }) {
   return (
     <Group name={name} legend={legend} error={error}>
       <div className="flex flex-wrap gap-x-6">
         {(["yes", "no"] as const).map((v) => (
           <label key={v} className="wfb-check min-w-[88px] [&_input]:rounded-full">
             <input type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(v)} />
-            <span>{v === "yes" ? "Yes" : "No"}</span>
+            <span>{v === "yes" ? yes : no}</span>
           </label>
         ))}
       </div>
@@ -351,36 +362,37 @@ function YesNo({ name, legend, value, onChange, error }: { name: string; legend:
   );
 }
 
-function Review({ answers: a, photos, onEdit }: { answers: Answers; photos: number; onEdit: (step: number) => void }) {
-  const yesNo = (v: string) => (v === "yes" ? "Yes" : v === "no" ? "No" : "");
+function Review({ t, stepTitle, categoryLabel, answers: a, photos, onEdit }: { t: ApplyCopy; stepTitle: (i: number) => string; categoryLabel: (key: string) => string; answers: Answers; photos: number; onEdit: (step: number) => void }) {
+  const yesNo = (v: string) => (v === "yes" ? t.yes : v === "no" ? t.no : "");
+  const r = t.review;
   const groups: { step: number; rows: [string, string][] }[] = [
-    { step: 0, rows: [["Name", a.name], ["Email", a.email], ["Phone", a.phone || "Not given"]] },
-    { step: 1, rows: [["Business", a.business], ["Where", a.town], ["Mainly sells", a.category], ["Products", a.products]] },
+    { step: 0, rows: [[r.name, a.name], [r.email, a.email], [r.phone, a.phone || t.notGiven]] },
+    { step: 1, rows: [[r.business, a.business], [r.town, a.town], [r.category, categoryLabel(a.category)], [r.products, a.products]] },
     {
       step: 2,
       rows: [
-        ["Instagram", a.instagram ? `@${a.instagram}` : "Not given"],
-        ["Website", a.website ? websiteUrl(a.website) : "Not given"],
-        ["Photos", photos ? `${photos} uploaded` : "None"],
+        [r.instagram, a.instagram ? `@${a.instagram}` : t.notGiven],
+        [r.website, a.website ? websiteUrl(a.website) : t.notGiven],
+        [r.photos, photos ? fill(t.photosUploaded, { count: photos }) : t.none],
       ],
     },
     {
       step: 3,
       rows: [
-        ["Power", yesNo(a.needsPower)], ["Vehicle at the stall", yesNo(a.needsVehicle)], ["Stall size", a.stallSize],
-        ["Selling for", a.yearsSelling], ["Also sells at", a.otherMarkets || "Not given"],
+        [r.power, yesNo(a.needsPower)], [r.vehicle, yesNo(a.needsVehicle)], [r.stallSize, a.stallSize],
+        [r.years, a.yearsSelling], [r.otherMarkets, a.otherMarkets || t.notGiven],
       ],
     },
   ];
   return (
     <div className="grid gap-4">
-      <p className="m-0 font-sans text-[16px] leading-[25px]">Check your answers, then send.</p>
+      <p className="m-0 font-sans text-[16px] leading-[25px]">{t.reviewIntro}</p>
       {groups.map((g) => (
         <section key={g.step} className="rounded-md border-2 border-ink bg-canvas p-4" aria-labelledby={`review-${g.step}`}>
           <div className="mb-2 flex items-center justify-between gap-3">
-            <h3 id={`review-${g.step}`} className="m-0 font-sans text-[15px] leading-[20px] font-extrabold uppercase tracking-[.1em]">{STEPS[g.step].title}</h3>
+            <h3 id={`review-${g.step}`} className="m-0 font-sans text-[15px] leading-[20px] font-extrabold uppercase tracking-[.1em]">{stepTitle(g.step)}</h3>
             <button type="button" onClick={() => onEdit(g.step)} className="min-h-[44px] cursor-pointer rounded-pill border-0 bg-transparent px-2 font-sans text-[15px] font-bold text-bay underline decoration-corn decoration-2 underline-offset-4 focus-visible:[outline:3px_solid_var(--focus)]">
-              Edit<span className="sr-only"> {STEPS[g.step].title.toLowerCase()}</span>
+              {t.edit}<span className="sr-only"> {stepTitle(g.step).toLowerCase()}</span>
             </button>
           </div>
           <dl className="m-0 grid grid-cols-[minmax(0,150px)_minmax(0,1fr)] gap-x-4 gap-y-1.5 font-sans text-[15px] leading-[22px] max-phone:grid-cols-1 max-phone:gap-y-0">

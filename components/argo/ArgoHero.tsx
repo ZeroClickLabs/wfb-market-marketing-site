@@ -2,13 +2,15 @@ import Image from "next/image";
 import { Button, Icon } from "@/components/wfb";
 import { cx } from "@/components/wfb/utils";
 import logo from "./assets/christmas-at-the-argo-logo.webp";
-import { argo } from "@/content/argo";
+import type { Argo } from "@/content/defaults/argo";
 import { Countdown } from "./Countdown";
-import { argoFacts, MarqueeLights, StripeEdge } from "./parts";
+import { argoFacts as argoFacts_, MarqueeLights, StripeEdge } from "./parts";
 import { ARGO_ACTIONS, ARGO_BUTTON } from "./styles";
 
 /** The shop-window hero: valance, marquee lights and the event logo in a gold frame. */
-export function ArgoHero({ past }: { past: boolean }) {
+export function ArgoHero({ argo, past }: { argo: Argo; past: boolean }) {
+  const argoFacts = argoFacts_(argo);
+  const c = argo.copy.hero;
   return (
     <section className="bg-argo-red pb-7 text-argo-cream" aria-labelledby="argo-title">
       <MarqueeLights />
@@ -20,7 +22,7 @@ export function ArgoHero({ past }: { past: boolean }) {
             <h1 className="mx-auto mt-0 mb-5 max-w-[640px] leading-0" id="argo-title">
               <Image
                 src={logo}
-                alt="Christmas at The Argo, presented by Whitefish Bay Farmers Market Corp."
+                alt={argo.copy.logoAlt}
                 className="block h-auto w-full"
                 sizes="(max-width: 760px) 92vw, 640px"
                 priority
@@ -47,17 +49,17 @@ export function ArgoHero({ past }: { past: boolean }) {
               <>
                 <Countdown start={argoFacts.startISO} end={argoFacts.endISO} untilLabel={argoFacts.untilLabel} fallback={argoFacts.countingDown} placement="hero" />
                 <div className={cx(ARGO_ACTIONS, "justify-center")}>
-                  <Button variant="accent" size="lg" iconAfter="arrow-right" href="#whats-happening" className={ARGO_BUTTON.accent}>See what&rsquo;s happening</Button>
-                  <Button variant="outline" size="lg" icon="mail" href="#updates" className={ARGO_BUTTON.outlineOnDark}>Get event updates</Button>
+                  <Button variant="accent" size="lg" iconAfter="arrow-right" href="#whats-happening" className={ARGO_BUTTON.accent}>{c.primaryButton}</Button>
+                  <Button variant="outline" size="lg" icon="mail" href="#updates" className={ARGO_BUTTON.outlineOnDark}>{c.updatesButton}</Button>
                 </div>
                 <a
                   className="mt-2 inline-flex min-h-[44px] items-center gap-2 font-sans text-[15px] leading-none font-bold text-argo-cream underline decoration-argo-gold decoration-2 underline-offset-[5px] hover:text-argo-gold"
                   href={argoFacts.calendarHref}
                 >
                   <Icon name="calendar" size={16} />
-                  Add to calendar
+                  {c.calendarLink}
                 </a>
-                {!argo.detailsFinal ? <p className="mx-auto mt-2.5 mb-0 font-sans text-[14px] leading-[20px] text-argo-cream opacity-92">Times are approximate while plans are finalized.</p> : null}
+                {!argo.detailsFinal && c.approximateNote ? <p className="mx-auto mt-2.5 mb-0 font-sans text-[14px] leading-[20px] text-argo-cream opacity-92">{c.approximateNote}</p> : null}
               </>
             )}
           </div>

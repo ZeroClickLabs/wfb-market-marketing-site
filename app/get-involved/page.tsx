@@ -1,30 +1,33 @@
 import type { Metadata } from "next";
 import { Button, CircleTile, SectionHeading } from "@/components/wfb";
 import { Band, Edge, PageIntro, SiteShell, SponsorList, TileGrid } from "@/components/site";
-import { sponsorTiers } from "@/content/get-involved";
+import { getCopy, getSite } from "@/content/cms";
+import { pageMetadata } from "@/content/metadata";
 
-export const metadata: Metadata = {
-  title: "Get involved",
-  description: "Volunteer on a Saturday, sell at the market or sponsor it. The Whitefish Bay Farmers Market is run by neighbours.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata((await getCopy("getInvolvedPage")).seo);
+}
 
-export default function GetInvolvedPage() {
+export default async function GetInvolvedPage() {
+  const [c, sponsors, site] = await Promise.all([getCopy("getInvolvedPage"), getCopy("sponsors"), getSite()]);
   return (
     <SiteShell section="get-involved">
-      <PageIntro eyebrow="Run by neighbours" title="Get involved" lead="The Market is a brand-new, volunteer-run non-profit. Christmas at The Argo is coming this December, and the Summer Market opens in 2027. Here's how to be part of it from the start." />
+      <PageIntro eyebrow={c.intro.eyebrow} title={c.intro.title} lead={c.intro.lead || undefined} />
       <Edge from="kraft" to="deep" />
       <Band ground="deep">
-        <SectionHeading eyebrow="Pick a way in" title="Lend a hand" />
+        <SectionHeading eyebrow={c.ways.eyebrow} title={c.ways.title} lead={c.ways.lead || undefined} />
         <TileGrid>
-          <CircleTile label="Volunteer" illustration="sunflower" tone="bay-tint" note="Help run Christmas at The Argo, then the Summer Market." href="/get-involved/volunteer" />
-          <CircleTile label="Sell with us" illustration="bread" tone="heirloom-tint" note="Applications for 2027 are open." href="/get-involved/sell" />
-          <CircleTile label="Sponsor" illustration="apple" tone="corn" note="Help launch Christmas at The Argo and our first season." href="/get-involved/sponsor" />
+          {c.wayTiles.map((t) => <CircleTile key={t.label} label={t.label} illustration={t.illustration} tone={t.tone} note={t.note} href={t.href || undefined} />)}
         </TileGrid>
       </Band>
       <Edge from="deep" to="kraft" />
       <Band ground="kraft">
-        <SectionHeading eyebrow="Thanks to our neighbours" title="Our sponsors" />
-        <SponsorList tiers={sponsorTiers} emptyAction={<Button variant="outline" iconAfter="arrow-right" href="/get-involved/sponsor">Become a sponsor</Button>} />
+        <SectionHeading eyebrow={c.sponsors.eyebrow} title={c.sponsors.title} lead={c.sponsors.lead || undefined} />
+        <SponsorList
+          tiers={sponsors.tiers}
+          emptyText={site.sponsorsEmpty}
+          emptyAction={c.sponsors.emptyButton.label ? <Button variant="outline" iconAfter="arrow-right" href={c.sponsors.emptyButton.href}>{c.sponsors.emptyButton.label}</Button> : undefined}
+        />
       </Band>
     </SiteShell>
   );

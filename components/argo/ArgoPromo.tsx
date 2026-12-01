@@ -2,15 +2,18 @@ import Image from "next/image";
 import { Button } from "@/components/wfb";
 import { cx } from "@/components/wfb/utils";
 import logo from "./assets/christmas-at-the-argo-logo.webp";
-import { argo, argoPath } from "@/content/argo";
-import { inWindow } from "@/content/format";
+import { argoPath, promoShowing } from "@/content/defaults/argo";
+import { getArgo } from "@/content/cms";
 import { Countdown } from "./Countdown";
 import { argoFacts, Kicker, MarqueeLights } from "./parts";
 import { ARGO_ACTIONS, ARGO_BUTTON, ARGO_ROOT } from "./styles";
 
 /** The home page's seasonal feature: a shop window for Christmas at The Argo, shown until the event day. */
-export function ArgoPromo() {
-  if (!inWindow(argo.promo.from, argo.date)) return null;
+export async function ArgoPromo() {
+  const argo = await getArgo();
+  if (!promoShowing(argo)) return null;
+  const facts = argoFacts(argo);
+  const c = argo.copy.promo;
   return (
     <section
       aria-labelledby="argo-promo-title"
@@ -25,23 +28,23 @@ export function ArgoPromo() {
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-center gap-7 px-7 pt-7 pb-7 max-desktop:grid-cols-[minmax(0,1fr)] max-desktop:gap-5 max-tablet:px-6 max-tablet:pt-6 max-tablet:pb-6">
         {/* The logo: right-hand column on wide screens, first when stacked. */}
         <h2 className="order-2 mx-auto my-0 w-full max-w-[520px] leading-0 max-desktop:order-none max-desktop:max-w-[460px]" id="argo-promo-title">
-          <Image src={logo} alt="Christmas at The Argo, presented by Whitefish Bay Farmers Market Corp." className="block h-auto w-full" sizes="(max-width: 900px) 80vw, 520px" />
+          <Image src={logo} alt={argo.copy.logoAlt} className="block h-auto w-full" sizes="(max-width: 900px) 80vw, 520px" />
         </h2>
         <div className="max-tablet:text-center">
-          <Kicker>Free admission</Kicker>
-          <p className="mt-2.5 mb-0 font-sans text-[clamp(20px,2.4vw,26px)] leading-[1.2] font-extrabold uppercase tracking-[.06em] text-argo-cream"><span className="whitespace-nowrap">{argoFacts.date}</span><br /> <span className="whitespace-nowrap">{argoFacts.time}</span></p>
-          <Countdown start={argoFacts.startISO} end={argoFacts.endISO} untilLabel={argoFacts.untilLabel} fallback={argoFacts.countingDown} placement="promo" />
+          <Kicker>{c.kicker}</Kicker>
+          <p className="mt-2.5 mb-0 font-sans text-[clamp(20px,2.4vw,26px)] leading-[1.2] font-extrabold uppercase tracking-[.06em] text-argo-cream"><span className="whitespace-nowrap">{facts.date}</span><br /> <span className="whitespace-nowrap">{facts.time}</span></p>
+          <Countdown start={facts.startISO} end={facts.endISO} untilLabel={facts.untilLabel} fallback={facts.countingDown} placement="promo" />
           <p className="mt-2.5 mb-0 max-w-[460px] font-sans text-[19px] leading-[28px] text-argo-cream max-tablet:mx-auto">{argo.promo.line}</p>
           <div className={cx(ARGO_ACTIONS, "justify-start max-tablet:justify-center")}>
             <Button
               variant="accent"
               size="lg"
               iconAfter="arrow-right"
-              href={argoPath}
+              href={argoPath(argo)}
               // On phones: a compact button with room either side, and no arrow on the narrowest screens.
               className={cx(ARGO_BUTTON.accent, "max-tablet:h-12 max-tablet:gap-2 max-tablet:px-[20px] max-tablet:text-[12px] max-tablet:tracking-[.06em] max-phone:[&_.wfb-icon]:hidden")}
             >
-              Explore the holiday market
+              {c.button}
             </Button>
           </div>
         </div>

@@ -4,14 +4,16 @@ import { ADMIN_NAV, PortalFrame } from "@/components/portal/PortalShell";
 import { PageHeader, Panel, VENDOR_STATUS_OPTIONS } from "@/components/portal/ui";
 import { AdminForm } from "@/components/portal/AdminForm";
 import { createVendorAction } from "@/app/admin/actions";
+import { getCopy } from "@/content/cms";
 
 export const metadata = { title: "Add vendor" };
 
 export default async function NewVendorPage() {
+  const P = await getCopy("portalCopy");
   const user = await requireAdmin();
   return (
     <PortalFrame user={user} nav={ADMIN_NAV} current="/admin/vendors">
-      <PageHeader title="Add vendor" back={{ href: "/admin/vendors", label: "Vendors" }} lead="For anyone you're already talking to by email or phone. They don't need to apply." />
+      <PageHeader title={P.admin.newVendor.title} back={{ href: "/admin/vendors", label: P.admin.vendors.title }} lead={P.admin.newVendor.lead} />
       <Panel className="max-w-[820px]">
         <AdminForm
           action={createVendorAction}

@@ -4,10 +4,12 @@ import { PageHeader, Panel } from "@/components/portal/ui";
 import { AdminForm } from "@/components/portal/AdminForm";
 import { createUpdateAction } from "@/app/admin/actions";
 import { audienceSize, listAllMarkets, listVendors } from "@/lib/portal/data";
+import { getCopy } from "@/content/cms";
 
 export const metadata = { title: "Write an update" };
 
 export default async function NewUpdatePage() {
+  const P = await getCopy("portalCopy");
   const user = await requireAdmin();
   const [markets, vendors] = await Promise.all([listAllMarkets(), listVendors()]);
   const everyone = await audienceSize({ kind: "all" });
@@ -20,7 +22,7 @@ export default async function NewUpdatePage() {
 
   return (
     <PortalFrame user={user} nav={ADMIN_NAV} current="/admin/updates">
-      <PageHeader title="Write an update" back={{ href: "/admin/updates", label: "Updates" }} lead="Posts to the portal straight away. Email it too for anything vendors need to act on." />
+      <PageHeader title={P.admin.newUpdate.title} back={{ href: "/admin/updates", label: P.admin.updates.title }} lead={P.admin.newUpdate.lead} />
       <Panel className="max-w-[860px]">
         <AdminForm
           action={createUpdateAction}

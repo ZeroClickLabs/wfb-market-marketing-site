@@ -6,15 +6,17 @@ import { EmptyState, PageHeader } from "@/components/portal/ui";
 import { excerpt } from "@/components/portal/Markdown";
 import { listUpdates } from "@/lib/portal/data";
 import { formatDate } from "@/content/format";
+import { getCopy } from "@/content/cms";
 
 export const metadata = { title: "Updates" };
 
 export default async function UpdatesPage() {
+  const P = await getCopy("portalCopy");
   const user = await requireVendor();
   const updates = await listUpdates();
   return (
     <PortalFrame user={user} nav={VENDOR_NAV} current="/portal/updates">
-      <PageHeader eyebrow="From the Market" title="Updates" lead="News, reminders and changes. We also email new updates unless you've turned that off in your profile." />
+      <PageHeader eyebrow={P.vendor.updates.eyebrow} title={P.vendor.updates.title} lead={P.vendor.updates.lead} />
       {updates.length ? (
         <ul className="m-0 grid max-w-[820px] list-none gap-3 p-0">
           {updates.map((u) => (
@@ -34,7 +36,7 @@ export default async function UpdatesPage() {
           ))}
         </ul>
       ) : (
-        <EmptyState title="No updates yet" />
+        <EmptyState title={P.vendor.updates.empty.title} />
       )}
     </PortalFrame>
   );

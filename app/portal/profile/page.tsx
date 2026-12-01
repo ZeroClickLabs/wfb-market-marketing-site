@@ -4,16 +4,18 @@ import { PortalFrame, VENDOR_NAV } from "@/components/portal/PortalShell";
 import { PageHeader, Panel } from "@/components/portal/ui";
 import { EmailPrefForm, ProfileForm } from "@/components/portal/ProfileForm";
 import { getVendor, listMembers } from "@/lib/portal/data";
+import { getCopy } from "@/content/cms";
 
 export const metadata = { title: "Profile" };
 
 export default async function ProfilePage() {
+  const P = await getCopy("portalCopy");
   const user = await requireVendor();
   const [vendor, members] = await Promise.all([getVendor(), listMembers()]);
   const me = members.find((m) => m.isYou);
   return (
     <PortalFrame user={user} nav={VENDOR_NAV} current="/portal/profile">
-      <PageHeader eyebrow="Your business" title="Profile" lead="What shoppers see about you on the Market's Vendors page.">
+      <PageHeader eyebrow={P.vendor.profile.eyebrow} title={P.vendor.profile.title} lead={P.vendor.profile.lead}>
         {vendor.profilePendingReview ? (
           <Badge tone="warning" icon="clock">Changes waiting for review</Badge>
         ) : vendor.profilePublished ? (
@@ -24,7 +26,7 @@ export default async function ProfilePage() {
       </PageHeader>
 
       <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-5 max-desktop:grid-cols-1">
-        <Panel title="Public profile">
+        <Panel title={P.vendor.profile.publicProfile}>
           {vendor.profilePendingReview ? (
             <Notice tone="info" className="mb-5">We&rsquo;ll review your latest changes, usually within two days.
               {vendor.profilePublished ? " Until then the website shows your last approved profile." : " Your profile goes on the website once it's approved."}
@@ -34,7 +36,7 @@ export default async function ProfilePage() {
         </Panel>
 
         <div className="grid grid-cols-1 gap-5">
-          <Panel title="Team">
+          <Panel title={P.vendor.profile.team}>
             <p className="mt-0 mb-3 font-sans text-[15px] leading-[22px] text-ink-muted">Everyone here can log in and reply for {vendor.name}. To add someone, email the Market.</p>
             <ul className="m-0 grid list-none gap-2 p-0">
               {members.map((m) => (
@@ -48,7 +50,7 @@ export default async function ProfilePage() {
               ))}
             </ul>
           </Panel>
-          <Panel title="Email">
+          <Panel title={P.vendor.profile.email}>
             <EmailPrefForm on={me?.emailUpdates ?? true} />
           </Panel>
         </div>

@@ -1,4 +1,5 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { sanityConfigured } from "@/sanity/env";
 import { requireAdmin } from "@/lib/auth";
 import { Button } from "@/components/wfb";
 import { ADMIN_NAV, PortalFrame } from "@/components/portal/PortalShell";
@@ -11,6 +12,8 @@ export const metadata = { title: "Guide" };
 
 export default async function GuidePage({ params }: PageProps<"/admin/guides/[id]">) {
   const user = await requireAdmin();
+  // With Sanity connected, guides are edited in the Studio.
+  if (sanityConfigured) redirect("/admin/guides");
   const { id } = await params;
   const isNew = id === "new";
   const [guide, markets] = await Promise.all([isNew ? null : getGuide(id), listAllMarkets()]);

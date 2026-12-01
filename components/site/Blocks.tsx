@@ -133,7 +133,13 @@ const MARKET_LOGO: Record<MarketId, "emblem" | "night" | "popup" | "winter"> = {
 const MARKET_GROUND: Record<MarketId, string> = { summer: "bg-bay-tint", night: "bg-deep", popup: "bg-corn", winter: "bg-beet" };
 
 /** One of the four markets: its ticket mark on its identity colour, then the facts. */
-export function MarketCard({ market }: { market: Market }) {
+export interface MarketCardCopy {
+  plannedBadge: string;
+  datesLink: string;
+  nightLink: string;
+}
+
+export function MarketCard({ market, copy }: { market: Market; copy: MarketCardCopy }) {
   const logo = MARKET_LOGO[market.id];
   return (
     <article className={STILL_CARD}>
@@ -142,7 +148,7 @@ export function MarketCard({ market }: { market: Market }) {
       </div>
       <div className="flex flex-1 flex-col gap-2.5 p-5">
         <h3 className={TITLE_DISPLAY}>{market.name}</h3>
-        {market.status === "planned" ? <div><Badge tone="info" icon="calendar">Planned</Badge></div> : null}
+        {market.status === "planned" ? <div><Badge tone="info" icon="calendar">{copy.plannedBadge}</Badge></div> : null}
         <div className="wfb-meta">
           <span><Icon name="calendar" size={16} />{market.when}</span>
           <span><Icon name="clock" size={16} />{market.hours}</span>
@@ -150,7 +156,7 @@ export function MarketCard({ market }: { market: Market }) {
         </div>
         <p className={cx("m-0", BODY_16)}>{market.blurb}</p>
         <div className="mt-auto pt-1.5">
-          <Button variant="link" iconAfter="arrow-right" href={market.href}>{market.id === "night" ? "About the Night Market" : "See the dates"}</Button>
+          <Button variant="link" iconAfter="arrow-right" href={market.href}>{market.id === "night" ? copy.nightLink : copy.datesLink}</Button>
         </div>
       </div>
     </article>
@@ -205,11 +211,11 @@ export interface SponsorTier {
 }
 
 /** "Thanks to our neighbours": equal 48px logo slots, tiers named in text (guidelines/40). */
-export function SponsorList({ tiers, emptyAction }: { tiers: SponsorTier[]; emptyAction?: ReactNode }) {
+export function SponsorList({ tiers, emptyText, emptyAction }: { tiers: SponsorTier[]; emptyText: string; emptyAction?: ReactNode }) {
   if (!tiers.some((t) => t.sponsors.length)) {
     return (
       <div className="text-center">
-        <BodyText className="mx-auto">We&rsquo;re a brand-new non-profit, and our first sponsors will be thanked right here.</BodyText>
+        <BodyText className="mx-auto">{emptyText}</BodyText>
         {emptyAction}
       </div>
     );

@@ -1,51 +1,65 @@
 import type { Metadata } from "next";
-import { MarketSchedule, Notice, SectionHeading } from "@/components/wfb";
-import { Button } from "@/components/wfb";
-import { Band, CardGrid, Edge, EventTickets, MarketCard, PageIntro, ScrollTable, SiteShell } from "@/components/site";
+import { Button, MarketSchedule, Notice, SectionHeading } from "@/components/wfb";
+import { Band, CardGrid, EventTickets, MarketCard, PageIntro, ScrollTable, SectionedShell } from "@/components/site";
 import { ArgoPromo } from "@/components/argo/ArgoPromo";
-import { argo } from "@/content/argo";
-import { upcoming } from "@/content/events";
-import { inWindow } from "@/content/format";
-import { markets, scheduleRows } from "@/content/markets";
+import { getArgo, getCopy, getMarkets, getScheduleRows, getUpcoming } from "@/content/cms";
+import { promoShowing } from "@/content/defaults/argo";
+import { pageMetadata } from "@/content/metadata";
 
 export const revalidate = 86400;
 
-export const metadata: Metadata = {
-  title: "Markets & events",
-  description: "Coming soon: Christmas at The Argo on Sunday, December 13, 2026. The Summer Market opens in 2027.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata((await getCopy("eventsPage")).seo);
+}
 
-export default function EventsPage() {
-  const promo = inWindow(argo.promo.from, argo.date);
-  const others = upcoming().filter((e) => !(promo && e.slug === argo.slug));
+export default async function EventsPage() {
+  const [c, argo, coming, markets, scheduleRows] = await Promise.all([getCopy("eventsPage"), getArgo(), getUpcoming(), getMarkets(), getScheduleRows()]);
+  const promo = promoShowing(argo);
+  const others = coming.filter((e) => !(promo && e.slug === argo.slug));
   return (
-    <SiteShell section="events">
-      <PageIntro eyebrow="Mark your calendar" title="Markets & events" lead="Christmas at The Argo is coming this December. The Summer Market and the rest of the year's markets open in 2027." />
-      <Edge from="kraft" to="canvas" />
-      <Band ground="canvas" id="coming-up">
-        <SectionHeading eyebrow="Coming up" title="Next dates" />
-        <ArgoPromo />
-        {others.length ? <EventTickets events={others} /> : null}
-        {!promo && !others.length ? (
-          <Notice tone="info" title="Our 2027 dates are coming." action={<Button variant="outline" size="sm" href="#newsletter">Join the list</Button>}>
-            We&rsquo;ll post the Summer Market dates in the spring. Join the Market Letter to hear first.
-          </Notice>
-        ) : null}
-      </Band>
-      <Edge from="canvas" to="deep" />
-      <Band ground="deep">
-        <SectionHeading eyebrow="One lake, four markets" title="Planned for 2027" />
-        <CardGrid min={250}>
-          {markets.map((m) => <MarketCard key={m.id} market={m} />)}
-        </CardGrid>
-      </Band>
-      <Edge from="deep" to="kraft" />
-      <Band ground="kraft">
-        <SectionHeading eyebrow="At a glance" title="The season board" lead="Working plans for the year ahead. We'll confirm dates, hours and places before each market." />
-        <ScrollTable label="Planned markets">
-          <MarketSchedule rows={scheduleRows} caption="Markets planned for 2027" />
-        </ScrollTable>
-      </Band>
-    </SiteShell>
+    <SectionedShell
+      section="events"
+      layout={c.sections}
+      intro={<PageIntro eyebrow={c.intro.eyebrow} title={c.intro.title} lead={c.intro.lead || undefined} />}
+      defs={{
+        next: {
+          ground: "canvas",
+          render: () => (
+            <Band ground="canvas" id="coming-up">
+              <SectionHeading eyebrow={c.next.eyebrow} title={c.next.title} lead={c.next.lead || undefined} />
+              <ArgoPromo />
+              {others.length ? <EventTickets events={others} rainOrShine={c.eventPage.rainOrShine} /> : null}
+              {!promo && !others.length ? (
+                <Notice tone="info" title={c.noDates.title} action={c.noDates.button.label ? <Button variant="outline" size="sm" href={c.noDates.button.href}>{c.noDates.button.label}</Button> : undefined}>
+                  {c.noDates.text}
+                </Notice>
+              ) : null}
+            </Band>
+          ),
+        },
+        markets: {
+          ground: "deep",
+          render: () => (
+            <Band ground="deep">
+              <SectionHeading eyebrow={c.markets.eyebrow} title={c.markets.title} lead={c.markets.lead || undefined} />
+              <CardGrid min={250}>
+                {markets.map((m) => <MarketCard key={m.id} market={m} copy={c.marketCard} />)}
+              </CardGrid>
+            </Band>
+          ),
+        },
+        board: {
+          ground: "kraft",
+          render: () => (
+            <Band ground="kraft">
+              <SectionHeading eyebrow={c.board.eyebrow} title={c.board.title} lead={c.board.lead || undefined} />
+              <ScrollTable label={c.board.caption}>
+                <MarketSchedule rows={scheduleRows} caption={c.board.caption} />
+              </ScrollTable>
+            </Band>
+          ),
+        },
+      }}
+    />
   );
 }

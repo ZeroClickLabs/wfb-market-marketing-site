@@ -7,16 +7,24 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "sync:brand": "node scripts/sync-brand.mjs"
+    "sync:brand": "node scripts/sync-brand.mjs",
+    "sanity:seed": "node --env-file-if-exists=.env.local --import tsx scripts/seed-sanity.ts"
   },
   "dependencies": {
+    "@portabletext/react": "^8.0.2",
+    "@sanity/client": "^8.17.0",
+    "@sanity/image-url": "^2.2.0",
+    "@sanity/vision": "^6.25.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.118.0",
     "next": "16.3.6",
+    "next-sanity": "^13.5.1",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-markdown": "^10.1.0",
     "resend": "^6.35.0",
+    "sanity": "^6.25.0",
+    "styled-components": "^6.7.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -27,6 +35,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.3.6",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }

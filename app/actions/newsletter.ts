@@ -10,7 +10,7 @@
 //
 // API: https://developers.beehiiv.com/api-reference/subscriptions/create
 
-import { site } from "@/content/site";
+import { getSite } from "@/content/cms";
 import { SIGNUP_SOURCES, type SubscribeState } from "@/lib/newsletter";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -29,6 +29,7 @@ export async function subscribe(_prev: SubscribeState, formData: FormData): Prom
     return { status: "error", message: "Enter an email address like name@example.com.", email };
   }
 
+  const site = await getSite();
   const apiKey = process.env.BEEHIIV_API_KEY;
   const publicationId = process.env.BEEHIIV_PUBLICATION_ID;
   if (!apiKey || !publicationId) {

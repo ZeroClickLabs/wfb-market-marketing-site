@@ -5,14 +5,17 @@ import { CardGrid } from "@/components/site/Blocks";
 import { PortalFrame } from "@/components/portal/PortalShell";
 import { EmptyState, PageHeader } from "@/components/portal/ui";
 import { listMarketsByIds } from "@/lib/portal/data";
+import { getCopy } from "@/content/cms";
+import { fill } from "@/sanity/fields";
 
 export default async function PartnerHome() {
+  const P = await getCopy("portalCopy");
   const { user, marketIds } = await requirePartner();
   const markets = await listMarketsByIds(marketIds);
   if (markets.length === 1) redirect(`/partner/${markets[0].id}`);
   return (
     <PortalFrame user={user}>
-      <PageHeader eyebrow={`Hi, ${user.fullName?.split(" ")[0] ?? "there"}`} title="Your events" lead="The events you're planning with the Whitefish Bay Farmers Market." />
+      <PageHeader eyebrow={fill(P.greeting, { first: user.fullName?.split(" ")[0] ?? P.greetingFallback })} title={P.partner.home.title} lead={P.partner.home.lead} />
       {markets.length ? (
         <CardGrid min={280}>
           {markets.map((m) => (
@@ -25,7 +28,7 @@ export default async function PartnerHome() {
           ))}
         </CardGrid>
       ) : (
-        <EmptyState title="No events yet">The Market will add you to an event and let you know.</EmptyState>
+        <EmptyState title={P.partner.home.empty.title}>{P.partner.home.empty.text}</EmptyState>
       )}
     </PortalFrame>
   );

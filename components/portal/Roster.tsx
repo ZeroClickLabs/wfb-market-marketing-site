@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/wfb";
 import { SmartLink } from "@/components/wfb/utils";
+import { getCategoryLabels, getCopy } from "@/content/cms";
 import { AdminTable, CountsBar, EmptyState, StatusBadge, categoryLabels, dateLabel, fmtDateTime } from "./ui";
 import type { DateCounts, MarketDate, PartnerRosterRow, RosterRow } from "@/lib/portal/types";
 
@@ -10,7 +11,7 @@ const ORDER = { confirmed: 0, invited: 1, declined: 2 } as const;
  * A market date's roster: replies in words, stall numbers (editable), vendor notes, and for event
  * partners the vendor's contacts. Used by the admin and by partners, each with their own actions.
  */
-export function Roster({ date, rows, counts, stallAction, hidden, actions, vendorHref }: {
+export async function Roster({ date, rows, counts, stallAction, hidden, actions, vendorHref }: {
   date: MarketDate;
   rows: (RosterRow | PartnerRosterRow)[];
   counts: DateCounts;
@@ -22,6 +23,7 @@ export function Roster({ date, rows, counts, stallAction, hidden, actions, vendo
   /** Links vendor names (the admin's CRM); partners see plain names. */
   vendorHref?: (vendorId: string) => string;
 }) {
+  const [P, labels] = await Promise.all([getCopy("portalCopy"), getCategoryLabels()]);
   const sorted = [...rows].sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.vendorName.localeCompare(b.vendorName));
   const withContacts = sorted.some((r) => "contacts" in r);
   const head = ["Vendor", "Reply", "Stall", "Note", ...(withContacts ? ["Contact"] : [])];
@@ -43,7 +45,7 @@ export function Roster({ date, rows, counts, stallAction, hidden, actions, vendo
                 ) : (
                   <span className="font-extrabold">{r.vendorName}</span>
                 )}
-                <span className="block text-[14px] text-ink-muted">{categoryLabels(r.categories)}</span>
+                <span className="block text-[14px] text-ink-muted">{categoryLabels(r.categories, labels)}</span>
               </td>
               <td>
                 <StatusBadge admin date={{ status: r.status, dateStatus: date.dateStatus }} />
@@ -85,7 +87,7 @@ export function Roster({ date, rows, counts, stallAction, hidden, actions, vendo
           ))}
         </AdminTable>
       ) : (
-        <EmptyState title="Nobody invited yet">The Market invites vendors to each date.</EmptyState>
+        <EmptyState title={P.admin.roster.empty.title}>{P.admin.roster.empty.text}</EmptyState>
       )}
     </>
   );

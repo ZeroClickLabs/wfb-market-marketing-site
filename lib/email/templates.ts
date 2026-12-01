@@ -1,6 +1,7 @@
 import { formatDate, formatTime, formatTimeRange } from "@/content/format";
 import { siteUrl } from "./config";
 import type { Email } from "./send";
+import { emailCopy as DEFAULT_COPY, type EmailCopy } from "@/content/copy/email";
 
 // Portal emails: short, facts first, one button. Email clients don't support CSS variables, so the
 // brand colours from brand/tokens/tokens.css are written out here (light theme).
@@ -8,131 +9,117 @@ const C = { canvas: "#f4ecdc", paper: "#fbf7ef", ink: "#1a2226", muted: "#4a5459
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-function layout({ heading, paragraphs, button, footer }: { heading: string; paragraphs: string[]; button: { label: string; href: string }; footer?: string }) {
+function layout({ brand, heading, paragraphs, button, footer }: { brand: string; heading: string; paragraphs: string[]; button: { label: string; href: string }; footer: string }) {
   const body = paragraphs.map((p) => `<p style="margin:0 0 14px;font:16px/1.55 Arial,Helvetica,sans-serif;color:${C.ink}">${p}</p>`).join("");
   return `<!doctype html><html><body style="margin:0;background:${C.canvas}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.canvas};padding:24px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${C.paper};border:3px solid ${C.ink};border-radius:12px">
 <tr><td style="padding:28px 28px 8px">
-<p style="margin:0 0 6px;font:800 12px/1.2 Arial,Helvetica,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:${C.bay}">Whitefish Bay Farmers Market</p>
+<p style="margin:0 0 6px;font:800 12px/1.2 Arial,Helvetica,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:${C.bay}">${brand}</p>
 <h1 style="margin:0 0 16px;font:800 24px/1.25 Arial,Helvetica,sans-serif;color:${C.ink}">${heading}</h1>
 ${body}
 <p style="margin:22px 0 26px"><a href="${esc(button.href)}" style="display:inline-block;background:${C.bay};color:#fff;border:2px solid ${C.ink};border-radius:999px;padding:13px 24px;font:800 13px/1 Arial,Helvetica,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-decoration:none">${esc(button.label)}</a></p>
 </td></tr>
-<tr><td style="padding:16px 28px 24px;border-top:2px dashed ${C.corn}"><p style="margin:0;font:13px/1.5 Arial,Helvetica,sans-serif;color:${C.muted}">${footer ?? "You're getting this because you work with the Whitefish Bay Farmers Market."}</p></td></tr>
+<tr><td style="padding:16px 28px 24px;border-top:2px dashed ${C.corn}"><p style="margin:0;font:13px/1.5 Arial,Helvetica,sans-serif;color:${C.muted}">${footer}</p></td></tr>
 </table></td></tr></table></body></html>`;
+}
+
+type Vars = Record<string, string | number | undefined>;
+
+/**
+ * Editable wording as HTML: escaped, then **bold** and [links](https://…), then {tokens} filled in
+ * (escaped). Tokens go in last, so a business name someone typed can never become markup or a link.
+ */
+function html(text: string, vars: Vars) {
+  return esc(text)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t: string, href: string) =>
+      /^(https?:\/\/|mailto:|\{\w+\}$)/i.test(href) ? `<a href="${href}" style="color:${C.bay}">${t}</a>` : m)
+    .replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? esc(String(vars[k] ?? "")) : m));
+}
+
+/** The same wording as plain text, for the text part of the email. */
+function plain(text: string, vars: Vars) {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, "$1 ($2)")
+    .replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k] ?? "") : m));
+}
+
+interface Parts { subject: string; heading: string; paragraphs: string[]; button: string; footer?: string }
+
+/** One email from its wording: the HTML layout and a plain-text version with the link written out. */
+function compose(copy: EmailCopy, to: string, p: Parts, vars: Vars, href: string): Email {
+  const paragraphs = p.paragraphs.filter((x) => x.trim());
+  const footer = p.footer || copy.defaultFooter;
+  return {
+    to,
+    subject: plain(p.subject, vars),
+    html: layout({
+      brand: esc(copy.brandLine),
+      heading: html(p.heading, vars),
+      paragraphs: paragraphs.map((x) => html(x, vars)),
+      button: { label: plain(p.button, vars), href },
+      footer: html(footer, vars),
+    }),
+    text: `${plain(p.heading, vars)}\n\n${paragraphs.map((x) => plain(x, vars)).join("\n\n")}\n\n${plain(p.button, vars)}: ${href}\n`,
+  };
 }
 
 const loginLink = (email: string, next: string) => `${siteUrl()}/login?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`;
 
+// Each template takes the wording from Sanity ("Portal emails"); without it, the defaults in content/copy/email.ts.
+
 /** A vendor contact's invitation to the portal. */
-export function vendorInvite(to: string, name: string, business: string): Email {
-  const href = loginLink(to, "/portal");
-  const hi = name ? `Hi ${esc(name)},` : "Hello,";
-  return {
-    to,
-    subject: "You're invited to the Whitefish Bay Farmers Market vendor portal",
-    html: layout({
-      heading: "You're invited to the vendor portal",
-      paragraphs: [
-        hi,
-        `We've set up <strong>${esc(business)}</strong> in our vendor portal. It's where you'll confirm the dates you can make, find load-in and setup details, read updates from the Market, and keep your profile for our website up to date.`,
-        "Log in with this email address. We'll send you a link and a code; there's no password.",
-      ],
-      button: { label: "Open the vendor portal", href },
-    }),
-    text: `${name ? `Hi ${name},` : "Hello,"}\n\nWe've set up ${business} in the Whitefish Bay Farmers Market vendor portal: confirm dates, find setup details, read updates and keep your profile up to date.\n\nLog in with this email address (no password): ${href}\n`,
-  };
+export function vendorInvite(to: string, name: string, business: string, copy: EmailCopy = DEFAULT_COPY): Email {
+  const t = copy.vendorInvite;
+  const greeting = name ? plain(t.greeting, { name }) : t.greetingNoName;
+  return compose(copy, to, t, { name, business, greeting }, loginLink(to, "/portal"));
 }
 
 /** An event partner's invitation. */
-export function partnerInvite(to: string, name: string, organisation: string, marketName: string): Email {
-  const href = loginLink(to, "/partner");
-  return {
-    to,
-    subject: `${marketName}: your planning access`,
-    html: layout({
-      heading: `Plan ${esc(marketName)} with us`,
-      paragraphs: [
-        `Hi ${esc(name)},`,
-        `You now have access to <strong>${esc(marketName)}</strong> in the Whitefish Bay Farmers Market portal, for ${esc(organisation)}. You'll see the vendor line-up and their contacts, set stall numbers, keep the logistics up to date, write to vendors, and share a task list and notes with us.`,
-        "Log in with this email address. We'll send you a link and a code; there's no password.",
-      ],
-      button: { label: "Open the event", href },
-    }),
-    text: `Hi ${name},\n\nYou now have access to ${marketName} in the Whitefish Bay Farmers Market portal, for ${organisation}: vendor line-up and contacts, stall numbers, logistics, updates to vendors, and shared tasks and notes.\n\nLog in with this email address (no password): ${href}\n`,
-  };
+export function partnerInvite(to: string, name: string, organisation: string, marketName: string, copy: EmailCopy = DEFAULT_COPY): Email {
+  return compose(copy, to, copy.partnerInvite, { name, organisation, market: marketName }, loginLink(to, "/partner"));
 }
 
 /** A new update, as a short notice that links to the full text in the portal. */
-export function updateNotice(to: string, u: { id: string; title: string; excerpt: string; from?: string }): Email {
+export function updateNotice(to: string, u: { id: string; title: string; excerpt: string; from?: string }, copy: EmailCopy = DEFAULT_COPY): Email {
+  const t = copy.updateNotice;
+  const from = u.from ? plain(t.fromPartner, { from: u.from }) : t.fromMarket;
   const href = `${siteUrl()}/portal/updates/${u.id}`;
-  const from = u.from ? `From ${u.from}` : "From the Market";
+  const profileUrl = `${siteUrl()}/portal/profile`;
   return {
     to,
     subject: u.title,
     html: layout({
+      brand: esc(copy.brandLine),
       heading: esc(u.title),
       paragraphs: [`<span style="color:${C.muted};font-size:14px">${esc(from)}</span>`, esc(u.excerpt)],
-      button: { label: "Read the update", href },
-      footer: `You can turn off update emails in your <a href="${siteUrl()}/portal/profile" style="color:${C.bay}">vendor profile</a>. Invites and attendance reminders still come by email.`,
+      button: { label: t.button, href },
+      footer: html(t.footer || copy.defaultFooter, { profileUrl }),
     }),
-    text: `${u.title}\n${from}\n\n${u.excerpt}\n\nRead it in the portal: ${href}\n\nTurn off update emails in your profile: ${siteUrl()}/portal/profile\n`,
+    text: `${u.title}\n${from}\n\n${u.excerpt}\n\n${t.button}: ${href}\n\n${plain(t.footer, { profileUrl })}\n`,
   };
 }
 
 /** A reminder to reply for a market date. */
-export function attendanceReminder(to: string, d: { id: string; date: string; marketName: string; opensAt: string; closesAt: string; loadInAt: string; location: string }): Email {
-  const href = `${siteUrl()}/portal/calendar/${d.id}`;
-  const when = `${formatDate(d.date)} · ${formatTimeRange(d.opensAt, d.closesAt)}`;
-  return {
-    to,
-    subject: `Can you make it? ${d.marketName}, ${formatDate(d.date)}`,
-    html: layout({
-      heading: "Can you make it?",
-      paragraphs: [
-        `<strong>${esc(d.marketName)}</strong><br>${esc(when)}<br>Load-in from ${esc(formatTime(d.loadInAt))} · ${esc(d.location)}`,
-        "We haven't heard from you about this date yet. Let us know either way so we can plan the layout.",
-      ],
-      button: { label: "Reply in the portal", href },
-    }),
-    text: `Can you make it?\n\n${d.marketName}\n${when}\nLoad-in from ${formatTime(d.loadInAt)} · ${d.location}\n\nWe haven't heard from you about this date yet. Reply here: ${href}\n`,
+export function attendanceReminder(to: string, d: { id: string; date: string; marketName: string; opensAt: string; closesAt: string; loadInAt: string; location: string }, copy: EmailCopy = DEFAULT_COPY): Email {
+  const vars = {
+    market: d.marketName,
+    date: formatDate(d.date),
+    when: `${formatDate(d.date)} · ${formatTimeRange(d.opensAt, d.closesAt)}`,
+    loadIn: formatTime(d.loadInAt),
+    location: d.location,
   };
+  return compose(copy, to, copy.attendanceReminder, vars, `${siteUrl()}/portal/calendar/${d.id}`);
 }
 
 /** Tells an admin that someone applied to sell, with a link to the application. */
-export function applicationNotice(to: string, a: { id: string; business: string; name: string; town: string; category: string }): Email {
-  const href = `${siteUrl()}/admin/applications/${a.id}`;
-  const facts = `${a.category} · ${a.town}`;
-  return {
-    to,
-    subject: `New vendor application: ${a.business}`,
-    html: layout({
-      heading: `${esc(a.business)} applied to sell`,
-      paragraphs: [`<strong>${esc(a.name)}</strong> sent an application through the website.`, esc(facts)],
-      button: { label: "Read the application", href },
-      footer: "You're getting this because you're an admin of the Whitefish Bay Farmers Market portal.",
-    }),
-    text: `${a.business} applied to sell\n\n${a.name} sent an application through the website.\n${facts}\n\nRead it: ${href}\n`,
-  };
+export function applicationNotice(to: string, a: { id: string; business: string; name: string; town: string; category: string }, copy: EmailCopy = DEFAULT_COPY): Email {
+  return compose(copy, to, copy.applicationNotice, { business: a.business, name: a.name, town: a.town, category: a.category }, `${siteUrl()}/admin/applications/${a.id}`);
 }
 
 /** Thanks an applicant and says what happens next. */
-export function applicationReceived(to: string, name: string, business: string): Email {
-  const href = siteUrl();
-  return {
-    to,
-    subject: "We got your application",
-    html: layout({
-      heading: "Thanks for applying",
-      paragraphs: [
-        `Hi ${esc(name)},`,
-        `We've received the application for <strong>${esc(business)}</strong>. Our vendor committee reads every one.`,
-        "Here's what happens next: we'll be in touch within two weeks. If it looks like a fit, a volunteer will arrange a visit to your farm or kitchen. We confirm stalls in the spring.",
-      ],
-      button: { label: "Visit our website", href },
-      footer: "You're getting this because you applied to sell at the Whitefish Bay Farmers Market.",
-    }),
-    text: `Hi ${name},\n\nWe've received the application for ${business}. Our vendor committee reads every one.\n\nWhat happens next: we'll be in touch within two weeks. If it looks like a fit, a volunteer will arrange a visit to your farm or kitchen. We confirm stalls in the spring.\n\nOur website: ${href}\n`,
-  };
+export function applicationReceived(to: string, name: string, business: string, copy: EmailCopy = DEFAULT_COPY): Email {
+  return compose(copy, to, copy.applicationReceived, { name, business }, siteUrl());
 }

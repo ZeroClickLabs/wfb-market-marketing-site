@@ -1,37 +1,22 @@
-import { argo, argoPath } from "./argo";
-import { todayISO } from "./format";
-import type { MarketEvent } from "./types";
+import { argoDefaults, argoPath } from "./argo";
+import type { MarketEvent } from "../types";
 
-// Every real, dated event. The Market hasn't opened yet, so the first is Christmas at The Argo.
-// Add Summer Market dates here once they're confirmed; until then the site shows them as planned.
+// The default events. In Sanity each dated event is an "Event" document; the seed script uploads these.
+// The Market hasn't opened yet, so the first is Christmas at The Argo.
 
-const list: MarketEvent[] = [
+export const eventDefaults: MarketEvent[] = [
   {
-    slug: argo.slug,
-    date: argo.date,
+    slug: argoDefaults.slug,
+    date: argoDefaults.date,
     market: "winter",
     eyebrow: "Holiday market",
-    title: argo.title,
-    start: argo.start,
-    end: argo.end,
-    location: argo.venue.name,
-    address: argo.venue.address || argo.venue.mapsQuery,
-    description: argo.subhead,
-    whatsOn: argo.program.filter((p) => p.status === "confirmed").map((p) => p.title),
-    href: argoPath,
+    title: argoDefaults.title,
+    start: argoDefaults.start,
+    end: argoDefaults.end,
+    location: argoDefaults.venue.name,
+    address: argoDefaults.venue.address || argoDefaults.venue.mapsQuery,
+    description: argoDefaults.subhead,
+    whatsOn: argoDefaults.program.filter((p) => p.status === "confirmed").map((p) => p.title),
+    href: argoPath(argoDefaults),
   },
 ];
-
-export const events = list.sort((a, b) => a.date.localeCompare(b.date));
-
-export function upcoming(items: MarketEvent[] = events, today = todayISO()) {
-  return items.filter((e) => e.date >= today);
-}
-
-export function getEvent(slug: string) {
-  return events.find((e) => e.slug === slug);
-}
-
-export function eventHref(e: MarketEvent) {
-  return e.href ?? `/events/${e.slug}`;
-}

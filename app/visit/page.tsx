@@ -1,60 +1,72 @@
 import type { Metadata } from "next";
 import { Badge, Button, MarketSchedule, SectionHeading } from "@/components/wfb";
-import { Band, Edge, EventTickets, FactList, Faq, PageIntro, ScrollTable, SiteShell } from "@/components/site";
-import { argoPath } from "@/content/argo";
-import { upcoming } from "@/content/events";
-import { visitFaqs } from "@/content/faqs";
-import { scheduleRows } from "@/content/markets";
-import { summerFacts } from "@/content/visit";
+import { Band, EventTickets, FactList, Faq, PageIntro, ScrollTable, SectionedShell } from "@/components/site";
+import { RichText } from "@/components/site/RichText";
+import { getCopy, getScheduleRows, getSite, getUpcoming } from "@/content/cms";
+import { pageMetadata } from "@/content/metadata";
 
 export const revalidate = 86400;
 
-export const metadata: Metadata = {
-  title: "Plan your visit",
-  description: "The Whitefish Bay Farmers Market opens in summer 2027. Coming soon: Christmas at The Argo on Sunday, December 13, 2026.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata((await getCopy("visitPage")).seo);
+}
 
-export default function VisitPage() {
-  const coming = upcoming();
+export default async function VisitPage() {
+  const [c, site, coming, scheduleRows] = await Promise.all([getCopy("visitPage"), getSite(), getUpcoming(), getScheduleRows()]);
   return (
-    <SiteShell section="visit">
-      <PageIntro
-        eyebrow="Opening summer 2027"
-        title="Plan your visit"
-        lead="The Summer Market opens in June 2027, every Saturday morning by the lake. Until then, come and meet us at Christmas at The Argo."
-        actions={<Button variant="accent" size="lg" iconAfter="arrow-right" href={argoPath}>Christmas at The Argo</Button>}
-      />
-
-      {coming.length ? (
-        <>
-          <Edge from="kraft" to="canvas" />
-          <Band ground="canvas">
-            <SectionHeading eyebrow="Come and say hello" title="Coming soon" />
-            <EventTickets events={coming} />
-          </Band>
-          <Edge from="canvas" to="kraft" />
-        </>
-      ) : null}
-
-      <Band ground="kraft">
-        <SectionHeading eyebrow="Opening 2027" title="The Summer Market" lead="Here's what we're planning. We'll confirm the details in spring 2027." />
-        <div className="wfb-row mb-5 justify-center"><Badge tone="info" icon="calendar">Planned</Badge></div>
-        <FactList facts={summerFacts} />
-      </Band>
-
-      <Edge from="kraft" to="canvas" />
-      <Band ground="canvas">
-        <SectionHeading eyebrow="The year ahead" title="Planned for 2027" lead="Four markets, one lake. None has dates yet; we'll announce each one here first." />
-        <ScrollTable label="Planned markets">
-          <MarketSchedule rows={scheduleRows} caption="Markets planned for 2027" />
-        </ScrollTable>
-      </Band>
-
-      <Edge from="canvas" to="kraft" />
-      <Band ground="kraft">
-        <SectionHeading eyebrow="Good to know" title="Questions" />
-        <Faq items={visitFaqs} />
-      </Band>
-    </SiteShell>
+    <SectionedShell
+      section="visit"
+      layout={c.sections}
+      intro={
+        <PageIntro
+          eyebrow={c.intro.eyebrow}
+          title={c.intro.title}
+          lead={c.intro.lead || undefined}
+          actions={c.intro.button.label ? <Button variant="accent" size="lg" iconAfter="arrow-right" href={c.intro.button.href}>{c.intro.button.label}</Button> : undefined}
+        />
+      }
+      defs={{
+        comingSoon: {
+          ground: "canvas",
+          when: coming.length > 0,
+          render: () => (
+            <Band ground="canvas">
+              <SectionHeading eyebrow={c.comingSoon.eyebrow} title={c.comingSoon.title} lead={c.comingSoon.lead || undefined} />
+              <EventTickets events={coming} />
+            </Band>
+          ),
+        },
+        summer: {
+          ground: "kraft",
+          render: () => (
+            <Band ground="kraft">
+              <SectionHeading eyebrow={c.summer.eyebrow} title={c.summer.title} lead={c.summer.lead || undefined} />
+              {c.summer.badge ? <div className="wfb-row mb-5 justify-center"><Badge tone="info" icon="calendar">{c.summer.badge}</Badge></div> : null}
+              <FactList facts={c.summerFacts} />
+            </Band>
+          ),
+        },
+        schedule: {
+          ground: "canvas",
+          render: () => (
+            <Band ground="canvas">
+              <SectionHeading eyebrow={c.schedule.eyebrow} title={c.schedule.title} lead={c.schedule.lead || undefined} />
+              <ScrollTable label={c.schedule.caption}>
+                <MarketSchedule rows={scheduleRows} caption={c.schedule.caption} />
+              </ScrollTable>
+            </Band>
+          ),
+        },
+        faq: {
+          ground: "kraft",
+          render: () => (
+            <Band ground="kraft">
+              <SectionHeading eyebrow={c.faq.eyebrow} title={c.faq.title} lead={c.faq.lead || undefined} />
+              <Faq items={c.faqs.map((f) => ({ q: f.q, a: <RichText value={f.a} vars={{ email: site.email }} /> }))} />
+            </Band>
+          ),
+        },
+      }}
+    />
   );
 }

@@ -7,10 +7,12 @@ import { RespondForm } from "@/components/portal/RespondForm";
 import { listDates } from "@/lib/portal/data";
 import type { PortalDate, PortalMarket } from "@/lib/portal/types";
 import { todayISO } from "@/content/format";
+import { getCopy } from "@/content/cms";
 
 export const metadata = { title: "Calendar" };
 
 export default async function CalendarPage() {
+  const P = await getCopy("portalCopy");
   const user = await requireVendor();
   const today = todayISO();
   const dates = (await listDates()).filter((d) => d.date >= today);
@@ -25,8 +27,8 @@ export default async function CalendarPage() {
 
   return (
     <PortalFrame user={user} nav={VENDOR_NAV} current="/portal/calendar">
-      <PageHeader eyebrow="Your season" title="Calendar" lead="Every market date you're invited to. Let us know which ones you'll make, so we can plan the layout." />
-      {groups.size === 0 ? <EmptyState title="No upcoming dates">We&rsquo;ll email you when you&rsquo;re invited to a market.</EmptyState> : null}
+      <PageHeader eyebrow={P.vendor.calendar.eyebrow} title={P.vendor.calendar.title} lead={P.vendor.calendar.lead} />
+      {groups.size === 0 ? <EmptyState title={P.vendor.calendar.empty.title}>{P.vendor.calendar.empty.text}</EmptyState> : null}
       <div className="grid grid-cols-1 gap-6">
         {[...groups.values()].map(({ market, dates }) => {
           const open = dates.filter((d) => d.status === "invited" && d.dateStatus !== "cancelled");

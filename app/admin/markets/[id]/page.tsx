@@ -14,10 +14,13 @@ import {
 import { getMarket, listEventNotes, listMarketPartners, listTasks, listVendors } from "@/lib/portal/data";
 import { isPortalDemo } from "@/lib/portal/demo";
 import { todayISO } from "@/content/format";
+import { getCopy } from "@/content/cms";
+import { fill } from "@/sanity/fields";
 
 export const metadata = { title: "Market" };
 
 export default async function MarketPage({ params, searchParams }: PageProps<"/admin/markets/[id]">) {
+  const P = await getCopy("portalCopy");
   const user = await requireAdmin();
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const [found, allVendors, partners, tasks, notes] = await Promise.all([getMarket(id), listVendors(), listMarketPartners(id), listTasks(id), listEventNotes(id)]);
@@ -32,7 +35,7 @@ export default async function MarketPage({ params, searchParams }: PageProps<"/a
 
   return (
     <PortalFrame user={user} nav={ADMIN_NAV} current="/admin/markets">
-      <PageHeader eyebrow="Market" title={market.name} back={{ href: "/admin/markets", label: "Markets" }} />
+      <PageHeader eyebrow={P.admin.markets.market} title={market.name} back={{ href: "/admin/markets", label: P.admin.markets.title }} />
       <Flash done={sp.done} demo={isPortalDemo()} />
 
       <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-5 max-desktop:grid-cols-1">
@@ -54,12 +57,12 @@ export default async function MarketPage({ params, searchParams }: PageProps<"/a
                 ))}
               </AdminTable>
             ) : (
-              <EmptyState title="No upcoming dates">Add them below.</EmptyState>
+              <EmptyState title={P.admin.markets.noDates.title}>{P.admin.markets.noDates.text}</EmptyState>
             )}
             {past ? <p className="mt-2 mb-0 font-sans text-[14px] text-ink-muted">{past} past {past === 1 ? "date" : "dates"} not shown.</p> : null}
           </section>
 
-          <Panel title="Add dates">
+          <Panel title={P.admin.markets.addDates}>
             <AdminForm
               action={addDatesAction}
               submitLabel="Add dates"
@@ -74,7 +77,7 @@ export default async function MarketPage({ params, searchParams }: PageProps<"/a
         </div>
 
         <div className="grid grid-cols-1 gap-5">
-          <Panel title="Event partners" action={partners.length ? <SmartLink href={`/partner/${market.id}`} className="tap-target brand-link font-sans text-[15px] font-bold">See their view</SmartLink> : undefined}>
+          <Panel title={P.admin.markets.partners} action={partners.length ? <SmartLink href={`/partner/${market.id}`} className="tap-target brand-link font-sans text-[15px] font-bold">{P.admin.markets.partnerView}</SmartLink> : undefined}>
             <p className="mt-0 font-sans text-[15px] leading-[22px] text-ink-muted">
               People from a partner organisation, like the venue, who co-manage this event. They see its dates, vendors and contacts, set stalls, edit logistics and write to its vendors. They never see the rest of the CRM.
             </p>
@@ -122,7 +125,7 @@ export default async function MarketPage({ params, searchParams }: PageProps<"/a
             </details>
           </Panel>
 
-          <Panel title={`Vendors (${vendors.length})`}>
+          <Panel title={fill(P.admin.markets.vendors, { count: vendors.length })}>
             {vendors.length ? (
               <ul className="m-0 mb-5 grid list-none gap-2 p-0">
                 {vendors.map((v) => (

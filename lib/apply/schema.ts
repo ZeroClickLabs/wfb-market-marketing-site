@@ -4,9 +4,10 @@ import { CATEGORY_LABELS } from "@/components/wfb/Status";
 // The vendor application at /apply. The browser checks each step with these schemas before moving on,
 // and the server checks the whole application again with `Application` before saving it.
 
-export const APPLY_CATEGORIES = Object.values(CATEGORY_LABELS);
-export const STALL_SIZES = ["10 × 10 ft", "10 × 20 ft", "I'd like to share a stall"] as const;
-export const YEARS_SELLING = ["Just starting out", "Less than a year", "1 to 3 years", "More than 3 years"] as const;
+/** Category keys. Applications store the key; the labels people see come from Sanity (Site settings). */
+export const APPLY_CATEGORIES = Object.keys(CATEGORY_LABELS) as [keyof typeof CATEGORY_LABELS, ...(keyof typeof CATEGORY_LABELS)[]];
+// The stall-size and years-selling choices are edited in Sanity (Apply to sell), so the answer is
+// checked as a short piece of text rather than against a fixed list.
 
 export const MAX_PHOTOS = 5;
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
@@ -51,7 +52,7 @@ const you = z.object({
 const business = z.object({
   business: required("Enter your business name. Your own name is fine if you don't have one.", 140),
   town: required("Enter the town where you grow or make your products.", 120),
-  category: z.enum(APPLY_CATEGORIES as [string, ...string[]], { error: "Choose what you mainly sell." }),
+  category: z.enum(APPLY_CATEGORIES, { error: "Choose what you mainly sell." }),
   products: required("Tell us a little about what you sell.", 3000),
 });
 
@@ -66,9 +67,9 @@ const showsWork = (d: { instagram: string; website: string; photos: string[] }) 
 const stall = z.object({
   needsPower: yesNo,
   needsVehicle: yesNo,
-  stallSize: z.enum(STALL_SIZES, { error: "Choose a stall size." }),
+  stallSize: z.string({ error: "Choose a stall size." }).trim().min(1, "Choose a stall size.").max(80),
   otherMarkets: optional(1000),
-  yearsSelling: z.enum(YEARS_SELLING, { error: "Choose how long you've been selling." }),
+  yearsSelling: z.string({ error: "Choose how long you've been selling." }).trim().min(1, "Choose how long you've been selling.").max(80),
 });
 
 /** The last step only shows the answers back; nothing new is asked. */

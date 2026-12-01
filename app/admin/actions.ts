@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { todayISO } from "@/content/format";
+import { sendVendorDraft } from "@/lib/portal/publish-to-sanity";
 import * as data from "@/lib/portal/data";
 import { canEmail } from "@/lib/email/config";
 import { sendPartnerInvite, sendReminders, sendUpdateNotices, sendVendorInvite } from "@/lib/email/notify";
@@ -94,9 +95,11 @@ export async function publishProfileAction(formData: FormData) {
   await requireAdmin();
   const vendorId = str(formData, "vendorId");
   await data.publishProfile(vendorId);
+  // The public Vendors page reads Sanity, so the profile goes there as a draft to check and publish.
+  const found = await data.getAdminVendor(vendorId);
+  const sent = found ? await sendVendorDraft(found.vendor) : "failed";
   revalidatePath("/admin", "layout");
-  revalidatePath("/vendors");
-  redirect(`/admin/vendors/${vendorId}?done=published`);
+  redirect(`/admin/vendors/${vendorId}?done=${sent === "sent" ? "published-draft" : "published"}`);
 }
 
 // ---- Applications -----------------------------------------------------------------------------

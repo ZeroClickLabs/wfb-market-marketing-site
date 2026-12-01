@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { League_Gothic, Playfair_Display, Public_Sans, Yellowtail } from "next/font/google";
 import "./globals.css";
-import { site } from "@/content/site";
+import { getSite } from "@/content/cms";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 import { gaMeasurementId } from "@/lib/analytics";
 
@@ -16,15 +16,14 @@ const sans = Public_Sans({ subsets: ["latin"], weight: ["400", "600", "700", "80
 // Every page re-renders daily, so date-driven content (announcements, events, the holiday feature) updates on its own.
 export const revalidate = 86400;
 
-export const metadata: Metadata = {
-  metadataBase: new URL(site.url),
-  title: {
-    default: "Whitefish Bay Farmers Market · Saturdays by the lake",
-    template: "%s · Whitefish Bay Farmers Market",
-  },
-  description:
-    "A farmers market by the lake in Whitefish Bay, opening summer 2027. Coming soon: Christmas at The Argo, Sunday, December 13.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getSite();
+  return {
+    metadataBase: new URL(site.url || "https://wfbmarkets.org"),
+    title: { default: site.seo.defaultTitle || site.name, template: site.seo.titleTemplate || `%s · ${site.name}` },
+    description: site.seo.description,
+  };
+}
 
 // Analytics runs only on production builds with NEXT_PUBLIC_GA_MEASUREMENT_ID set (see .env.example),
 // so local development never adds visits to the live reports.

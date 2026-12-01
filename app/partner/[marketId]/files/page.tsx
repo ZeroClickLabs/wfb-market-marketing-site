@@ -7,16 +7,18 @@ import { AdminForm } from "@/components/portal/AdminForm";
 import { addPartnerAssetAction, deletePartnerAssetAction } from "@/app/partner/actions";
 import { getMarketById, listMarketAssets } from "@/lib/portal/data";
 import { isPortalDemo } from "@/lib/portal/demo";
+import { getCopy } from "@/content/cms";
 
 export const metadata = { title: "Files" };
 
 export default async function PartnerFiles({ params, searchParams }: PageProps<"/partner/[marketId]/files">) {
+  const P = await getCopy("portalCopy");
   const { marketId } = await params;
   const { user } = await requirePartner(marketId);
   const [market, assets, sp] = await Promise.all([getMarketById(marketId), listMarketAssets(marketId), searchParams]);
   return (
     <PortalFrame user={user} nav={partnerNav(marketId)} current={`/partner/${marketId}/files`}>
-      <PageHeader eyebrow={market?.name} title="Files" lead="Floor plans, parking maps and anything else vendors need. They can download these from their portal." />
+      <PageHeader eyebrow={market?.name} title={P.partner.files.title} lead={P.partner.files.lead} />
       <Flash done={sp.done} />
       <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-5 max-desktop:grid-cols-1">
         {assets.length ? (
@@ -49,9 +51,9 @@ export default async function PartnerFiles({ params, searchParams }: PageProps<"
             ))}
           </CardGrid>
         ) : (
-          <EmptyState title="No files yet">Add a floor plan or load-in map so vendors know where to go.</EmptyState>
+          <EmptyState title={P.partner.files.empty.title}>{P.partner.files.empty.text}</EmptyState>
         )}
-        <Panel title="Add a file" className="max-desktop:order-first">
+        <Panel title={P.partner.files.add} className="max-desktop:order-first">
           <AdminForm
             action={addPartnerAssetAction}
             submitLabel="Upload"

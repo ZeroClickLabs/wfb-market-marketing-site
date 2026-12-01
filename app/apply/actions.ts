@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import * as data from "@/lib/portal/data";
 import { isPortalDemo } from "@/lib/portal/demo";
 import { sendApplicationEmails } from "@/lib/email/notify";
+import { getCategoryLabels, getCopy } from "@/content/cms";
 import { Application, MAX_PHOTOS, MAX_PHOTO_BYTES, PHOTO_TYPES, UPLOAD_ID, fieldErrors, photoFolder, stepOf, type Answers } from "@/lib/apply/schema";
 
 // The public vendor application at /apply. Anyone can call these, so they check everything they're
@@ -46,6 +47,12 @@ export async function submitApplication(input: { answers: Answers; uploadId: str
     return { ok: false, message: "Some answers need another look.", errors, step: Math.min(...Object.keys(errors).map(stepOf)) };
   }
   const a = parsed.data;
+  // The stall choices are edited in Sanity: accept only the ones on offer right now.
+  const copy = await getCopy("applyPage");
+  const offTheList: Record<string, string> = {};
+  if (copy.stallSizes.length && !copy.stallSizes.includes(a.stallSize)) offTheList.stallSize = "Choose a stall size.";
+  if (copy.yearsSelling.length && !copy.yearsSelling.includes(a.yearsSelling)) offTheList.yearsSelling = "Choose how long you've been selling.";
+  if (Object.keys(offTheList).length) return { ok: false, message: "Some answers need another look.", errors: offTheList, step: stepOf("stallSize") };
   const uploadId = input.uploadId && UPLOAD_ID.test(input.uploadId) ? input.uploadId : null;
   a.photos = uploadId ? a.photos.filter((p) => p.startsWith(photoFolder(uploadId)) && !p.slice(photoFolder(uploadId).length).includes("/")) : [];
 
@@ -60,7 +67,8 @@ export async function submitApplication(input: { answers: Answers; uploadId: str
 
   // The application is saved either way; a failed email is only logged (without addresses).
   try {
-    await sendApplicationEmails({ id, business: a.business, name: a.name, email: a.email, town: a.town, category: a.category });
+    const labels = await getCategoryLabels();
+    await sendApplicationEmails({ id, business: a.business, name: a.name, email: a.email, town: a.town, category: labels[a.category] ?? a.category });
   } catch (e) {
     console.error("Application emails failed:", e instanceof Error ? e.message : e);
   }

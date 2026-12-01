@@ -7,8 +7,11 @@ import { RespondForm } from "@/components/portal/RespondForm";
 import { excerpt } from "@/components/portal/Markdown";
 import { getVendor, listDates, listUpdates } from "@/lib/portal/data";
 import { todayISO } from "@/content/format";
+import { getCopy } from "@/content/cms";
+import { fill } from "@/sanity/fields";
 
 export default async function PortalHome() {
+  const P = await getCopy("portalCopy");
   const user = await requireVendor();
   const [vendor, dates, updates] = await Promise.all([getVendor(), listDates(), listUpdates()]);
   const today = todayISO();
@@ -26,11 +29,11 @@ export default async function PortalHome() {
 
   return (
     <PortalFrame user={user} nav={VENDOR_NAV} current="/portal">
-      <PageHeader eyebrow={`Hi, ${user.fullName?.split(" ")[0] ?? "there"}`} title={vendor.name} lead="Your next market, what needs a reply, and news from the Market." />
+      <PageHeader eyebrow={fill(P.greeting, { first: user.fullName?.split(" ")[0] ?? P.greetingFallback })} title={vendor.name} lead={P.vendor.home.lead} />
 
       <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-5 max-desktop:grid-cols-1">
         <div className="grid grid-cols-1 gap-5">
-          <Panel title="Your next market">
+          <Panel title={P.vendor.home.nextMarket}>
             {next ? (
               <div className="grid grid-cols-1 gap-4">
                 <div className="flex items-start gap-4">
@@ -55,11 +58,11 @@ export default async function PortalHome() {
                 </div>
               </div>
             ) : (
-              <EmptyState title="No upcoming dates yet">We&rsquo;ll let you know as soon as we invite you to a market.</EmptyState>
+              <EmptyState title={P.vendor.home.noDates.title}>{P.vendor.home.noDates.text}</EmptyState>
             )}
           </Panel>
 
-          <Panel title="Updates" action={<SmartLink href="/portal/updates" className="tap-target brand-link font-sans text-[15px] font-bold">See all</SmartLink>}>
+          <Panel title={P.vendor.home.updates} action={<SmartLink href="/portal/updates" className="tap-target brand-link font-sans text-[15px] font-bold">{P.vendor.home.seeAll}</SmartLink>}>
             {highlights.length ? (
               <ul className="m-0 grid list-none gap-3 p-0">
                 {highlights.map((u) => (
@@ -76,12 +79,12 @@ export default async function PortalHome() {
                 ))}
               </ul>
             ) : (
-              <EmptyState title="You're all caught up" />
+              <EmptyState title={P.vendor.home.caughtUp} />
             )}
           </Panel>
         </div>
 
-        <Panel title="To do" className="bg-corn-tint">
+        <Panel title={P.vendor.home.toDo} className="bg-corn-tint">
           {todos.length ? (
             <ul className="m-0 grid list-none gap-2 p-0">
               {todos.map((t) => (

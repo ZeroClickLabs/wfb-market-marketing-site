@@ -61,3 +61,8 @@ export function inWindow(from: string, until: string, today = todayISO()) {
 export function mapsUrl(address: string) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 }
+
+/** Where an event's ticket links: its own landing page, or /events/<slug>. */
+export function eventHref(e: { href?: string; slug: string }) {
+  return e.href || `/events/${e.slug}`;
+}

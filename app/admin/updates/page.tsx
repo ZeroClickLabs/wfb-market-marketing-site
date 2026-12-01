@@ -6,15 +6,17 @@ import { excerpt } from "@/components/portal/Markdown";
 import { deleteUpdateAction, pinUpdateAction } from "@/app/admin/actions";
 import { listAdminUpdates } from "@/lib/portal/data";
 import { isPortalDemo } from "@/lib/portal/demo";
+import { getCopy } from "@/content/cms";
 
 export const metadata = { title: "Updates" };
 
 export default async function AdminUpdatesPage({ searchParams }: PageProps<"/admin/updates">) {
+  const P = await getCopy("portalCopy");
   const user = await requireAdmin();
   const [updates, sp] = await Promise.all([listAdminUpdates(), searchParams]);
   return (
     <PortalFrame user={user} nav={ADMIN_NAV} current="/admin/updates">
-      <PageHeader eyebrow="To vendors" title="Updates" lead="News and changes, in the portal and by email. See who's read each one.">
+      <PageHeader eyebrow={P.admin.updates.eyebrow} title={P.admin.updates.title} lead={P.admin.updates.lead}>
         <Button href="/admin/updates/new" variant="accent" icon="mail">Write an update</Button>
       </PageHeader>
       <Flash done={sp.done} n={sp.n} demo={isPortalDemo()} />
@@ -64,7 +66,7 @@ export default async function AdminUpdatesPage({ searchParams }: PageProps<"/adm
           })}
         </ul>
       ) : (
-        <EmptyState title="No updates yet" />
+        <EmptyState title={P.admin.updates.empty.title} />
       )}
     </PortalFrame>
   );

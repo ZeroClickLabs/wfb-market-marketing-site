@@ -5,8 +5,11 @@ import { ADMIN_NAV, PortalFrame } from "@/components/portal/PortalShell";
 import { AdminTable, CountsBar, CountsLine, DateStub, EmptyState, PageHeader, Panel, dateLabel, hoursLabel } from "@/components/portal/ui";
 import { dashboard, listTasksDue } from "@/lib/portal/data";
 import { formatDate, todayISO } from "@/content/format";
+import { getCopy } from "@/content/cms";
+import { fill } from "@/sanity/fields";
 
 export default async function AdminHome() {
+  const P = await getCopy("portalCopy");
   const user = await requireAdmin();
   const today = todayISO();
   const weekOut = new Date(Date.parse(`${today}T12:00:00Z`) + 7 * 864e5).toISOString().slice(0, 10);
@@ -20,7 +23,7 @@ export default async function AdminHome() {
 
   return (
     <PortalFrame user={user} nav={ADMIN_NAV} current="/admin">
-      <PageHeader eyebrow={`Hi, ${user.fullName?.split(" ")[0] ?? "there"}`} title="Dashboard" lead="What needs you this week." />
+      <PageHeader eyebrow={fill(P.greeting, { first: user.fullName?.split(" ")[0] ?? P.greetingFallback })} title={P.admin.dashboard.title} lead={P.admin.dashboard.lead} />
 
       <ul className="m-0 mb-6 grid list-none grid-cols-4 gap-4 p-0 max-desktop:grid-cols-2 max-phone:grid-cols-1">
         {tiles.map((t) => (
@@ -35,7 +38,7 @@ export default async function AdminHome() {
 
       <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-5 max-desktop:grid-cols-1">
         <div className="grid grid-cols-1 gap-5">
-          <Panel title="Next market">
+          <Panel title={P.admin.dashboard.nextMarket}>
             {d.next ? (
               <div className="grid grid-cols-1 gap-4">
                 <div className="flex items-start gap-4">
@@ -52,7 +55,7 @@ export default async function AdminHome() {
                 </div>
               </div>
             ) : (
-              <EmptyState title="No upcoming dates">Add dates to a market to start inviting vendors.</EmptyState>
+              <EmptyState title={P.admin.dashboard.noDates.title}>{P.admin.dashboard.noDates.text}</EmptyState>
             )}
           </Panel>
 
@@ -70,13 +73,13 @@ export default async function AdminHome() {
                 ))}
               </AdminTable>
             ) : (
-              <EmptyState title="No dates coming up">Add dates on a market&rsquo;s page.</EmptyState>
+              <EmptyState title={P.admin.dashboard.noDatesSoon.title}>{P.admin.dashboard.noDatesSoon.text}</EmptyState>
             )}
           </section>
         </div>
 
         <div className="grid grid-cols-1 gap-5">
-          <Panel title="Recent updates" action={<SmartLink href="/admin/updates" className="tap-target brand-link font-sans text-[15px] font-bold">All updates</SmartLink>}>
+          <Panel title={P.admin.dashboard.recentUpdates} action={<SmartLink href="/admin/updates" className="tap-target brand-link font-sans text-[15px] font-bold">{P.admin.dashboard.allUpdates}</SmartLink>}>
             <ul className="m-0 grid list-none gap-3 p-0">
               {d.updates.map((u) => {
                 const read = u.recipients.filter((r) => r.readAt).length;
@@ -93,7 +96,7 @@ export default async function AdminHome() {
             </div>
           </Panel>
           {due.length ? (
-            <Panel title="Event tasks due this week">
+            <Panel title={P.admin.dashboard.tasksDue}>
               <ul className="m-0 grid list-none gap-2 p-0">
                 {due.map((t) => (
                   <li key={t.id}>
@@ -109,7 +112,7 @@ export default async function AdminHome() {
             </Panel>
           ) : null}
           {d.pendingProfiles.length ? (
-            <Panel title="Profiles to review">
+            <Panel title={P.admin.dashboard.profilesToReview}>
               <ul className="m-0 grid list-none gap-2 p-0">
                 {d.pendingProfiles.map((v) => (
                   <li key={v.id}>

@@ -124,6 +124,19 @@
    Motifs too intricate for one-off arbitrary values. */
 
 /* The Argo's candy-stripe band, used as a frame and between sections. */
+/* The minimalist home page's wordmark: dark above the waterline, white below it. --horizon is set on
+   the band behind it, so the type and the water always meet at the same height. */
+@utility horizon-text {
+  background-image: linear-gradient(to bottom, var(--ink) var(--horizon), var(--on-bay) var(--horizon));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  @media (forced-colors: active) {
+    background-image: none;
+    color: CanvasText;
+  }
+}
+
 /* A 44px-tall invisible hit area for a short text link that stands alone (in a table row, beside a
    heading), so it meets the touch-target size without changing the layout. */
 @utility tap-target {
@@ -190,3 +203,7 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
+
+/* Two neighbouring sections on the same ground read as one band: drop the second one's top padding
+   (components/site/Sections.tsx). Unlayered, so it wins over the padding utilities. */
+[data-section-join] + .wfb-section { padding-top: 0; }

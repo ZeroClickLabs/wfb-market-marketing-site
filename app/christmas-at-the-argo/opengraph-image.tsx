@@ -1,12 +1,14 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { argo } from "@/content/argo";
+import { getArgo } from "@/content/cms";
+import { argoDefaults } from "@/content/defaults/argo";
 import { formatDate, formatTimeRange } from "@/content/format";
 
 // The social preview card for Christmas at The Argo: the event logo in the shop window.
 
-export const alt = "Christmas at The Argo, presented by Whitefish Bay Farmers Market Corp. Sunday, December 13, free admission.";
+// The alt text has to be known when the route is built, so it comes from the default copy.
+export const alt = argoDefaults.copy.socialImageAlt;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -31,7 +33,8 @@ async function loadFont(family: string, text: string) {
 }
 
 export default async function Image() {
-  const facts = `${formatDate(argo.date)} · ${formatTimeRange(argo.start, argo.end)} · Free admission`;
+  const argo = await getArgo();
+  const facts = `${formatDate(argo.date)} · ${formatTimeRange(argo.start, argo.end)} · ${argo.admission}`;
   const [logo, sans] = await Promise.all([
     readFile(join(process.cwd(), "components/argo/assets/christmas-at-the-argo-logo.png")),
     loadFont("Public+Sans:wght@800", facts.toUpperCase()),
