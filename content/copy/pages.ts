@@ -86,7 +86,7 @@ export const visitPage = {
 
 export const vendorsPage = {
   /** The page's sections, in order. Editors reorder and hide them; the page opening always shows. */
-  sections: sections({ argoMakers: "Christmas at The Argo makers", directory: "Vendor directory", sell: "Sell with us", newsletter: "Newsletter sign-up" }),
+  sections: sections({ argoMakers: "Christmas at The Argo makers", directory: "Vendor directory", contacts: "Vendor contacts", sell: "Sell with us", newsletter: "Newsletter sign-up" }),
   seo: {
     title: "Meet the makers",
     description: "The local makers coming to Christmas at The Argo, and what you'll find at the Whitefish Bay Farmers Market when it opens in summer 2027.",
@@ -96,6 +96,18 @@ export const vendorsPage = {
     button: button("Christmas at The Argo", "/christmas-at-the-argo"),
   },
   directory: heading("Every Saturday", "Summer Market vendors"),
+  /** Every published vendor with their description, contact details and a link to their website or Instagram. */
+  contacts: {
+    ...heading("Say hello", "Get in touch", "Ask about special orders, wholesale or where else to find them."),
+    emailLabel: "Email",
+    phoneLabel: "Phone",
+    /** Shown when the vendor has a website. */
+    websiteButton: "Visit website",
+    /** Shown when they have Instagram and no website. */
+    instagramButton: "Follow on Instagram",
+    /** Shown when a vendor has no contact details or links. {name} is filled in. */
+    noContact: "Find {name} at the market.",
+  },
   /** Shown instead of the directory while there are no vendors. The tiles come from the home page. */
   empty: heading("Coming summer 2027", "What you'll find", "We'll introduce every grower, baker and maker here as they sign on."),
   sell: {

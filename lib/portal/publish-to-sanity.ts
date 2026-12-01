@@ -1,5 +1,6 @@
 import { writeClient } from "@/sanity/lib/client";
 import type { PortalVendor } from "./types";
+import { instagramHandle, websiteUrl } from "@/lib/apply/schema";
 
 // "Approve and publish" in the admin: the vendor's profile goes to Sanity as a draft Vendor, so an
 // editor can add a photo and the finishing touches before pressing Publish in the Studio. Fields an
@@ -33,6 +34,10 @@ export async function sendVendorDraft(v: PortalVendor): Promise<PublishResult> {
       about: v.description,
       products: v.products,
       from: v.town,
+      // The vendor's links come from the portal when they've given them. Their phone there is
+      // private, so public contact details are only ever added by an editor in the Studio.
+      website: websiteUrl(v.website) || base.website,
+      instagram: instagramHandle(v.instagram) || base.instagram,
     });
     return "sent";
   } catch (e) {

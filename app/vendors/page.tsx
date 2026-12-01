@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Button, CircleTile, SectionHeading, VendorCard } from "@/components/wfb";
-import { Band, PageIntro, SectionedShell, VendorDirectory, type DirectoryVendor, TileGrid } from "@/components/site";
+import { Band, PageIntro, SectionedShell, VendorDirectory, type DirectoryVendor, TileGrid, VendorContacts } from "@/components/site";
 import { MakersSection } from "@/components/argo/parts";
 import { ARGO_ROOT } from "@/components/argo/styles";
 import { getCopy, getVendors } from "@/content/cms";
@@ -50,6 +50,17 @@ export default async function VendorsPage() {
               <TileGrid compact>
                 {home.whatYoullFind.map((t) => <CircleTile key={t.label} label={t.label} illustration={t.illustration} tone={t.tone} note={t.note} />)}
               </TileGrid>
+            </Band>
+          ),
+        },
+        // Everyone on the directory again, with how to reach them. Hidden while there are no vendors.
+        contacts: {
+          ground: "kraft",
+          when: vendors.length > 0,
+          render: () => (
+            <Band ground="kraft">
+              <SectionHeading eyebrow={c.contacts.eyebrow} title={c.contacts.title} lead={c.contacts.lead || undefined} />
+              <VendorContacts vendors={vendors} copy={c.contacts} />
             </Band>
           ),
         },
