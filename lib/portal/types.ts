@@ -76,7 +76,10 @@ export interface PortalAsset {
   description: string;
   kind: "logo" | "social" | "poster" | "photo" | "other";
   market: PortalMarket | null;
+  /** Opens the file in the browser (also used for the preview). */
   url: string;
+  /** Saves the file under its own name. Signed links are on another domain, where the `download` attribute is ignored. */
+  downloadUrl?: string;
   fileName: string;
   sizeLabel: string;
 }

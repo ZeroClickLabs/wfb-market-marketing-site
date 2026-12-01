@@ -4,6 +4,7 @@ import { CardGrid } from "@/components/site/Blocks";
 import { ADMIN_NAV, PortalFrame } from "@/components/portal/PortalShell";
 import { Flash, PageHeader, Panel } from "@/components/portal/ui";
 import { AdminForm } from "@/components/portal/AdminForm";
+import { AssetLinks, AssetPreview } from "@/components/portal/AssetPreview";
 import { addAssetAction, startAssetUploadAction, deleteAssetAction } from "@/app/admin/actions";
 import { listAllMarkets, listAssets } from "@/lib/portal/data";
 import { isPortalDemo } from "@/lib/portal/demo";
@@ -24,18 +25,18 @@ export default async function AdminAssetsPage({ searchParams }: PageProps<"/admi
         <CardGrid min={220}>
           {assets.map((a) => (
             <article key={a.id} className="flex flex-col overflow-hidden rounded-lg border-3 border-ink bg-paper">
-              <div className="grid aspect-[4/3] place-items-center border-b-3 border-ink bg-kraft p-4">
-                {/* eslint-disable-next-line @next/next/no-img-element -- previews of the file as uploaded */}
-                <img src={a.url} alt="" className="max-h-full max-w-full object-contain" />
-              </div>
+              <AssetPreview asset={a} />
               <div className="flex flex-1 flex-col gap-1.5 p-4">
                 <div className="flex flex-wrap gap-1.5"><Badge tone="neutral">{a.market?.name ?? "Every market"}</Badge></div>
                 <h2 className="m-0 font-sans text-[17px] leading-[22px] font-extrabold">{a.title}</h2>
                 <p className="m-0 flex-1 font-sans text-[14px] text-ink-muted">{a.sizeLabel}</p>
-                <form action={deleteAssetAction}>
-                  <input type="hidden" name="assetId" value={a.id} />
-                  <Button type="submit" variant="link" size="sm">Remove</Button>
-                </form>
+                <div className="flex flex-wrap items-center gap-2">
+                  <AssetLinks asset={a} />
+                  <form action={deleteAssetAction}>
+                    <input type="hidden" name="assetId" value={a.id} />
+                    <Button type="submit" variant="link" size="sm">Remove</Button>
+                  </form>
+                </div>
               </div>
             </article>
           ))}

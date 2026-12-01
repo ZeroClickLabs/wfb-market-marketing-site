@@ -4,6 +4,7 @@ import { CardGrid } from "@/components/site/Blocks";
 import { PortalFrame, partnerNav } from "@/components/portal/PortalShell";
 import { EmptyState, Flash, PageHeader, Panel } from "@/components/portal/ui";
 import { AdminForm } from "@/components/portal/AdminForm";
+import { AssetLinks, AssetPreview } from "@/components/portal/AssetPreview";
 import { addPartnerAssetAction, startPartnerAssetUploadAction, deletePartnerAssetAction } from "@/app/partner/actions";
 import { getMarketById, listMarketAssets } from "@/lib/portal/data";
 import { isPortalDemo } from "@/lib/portal/demo";
@@ -26,21 +27,14 @@ export default async function PartnerFiles({ params, searchParams }: PageProps<"
           <CardGrid min={220}>
             {assets.map((a) => (
               <article key={a.id} className="flex flex-col overflow-hidden rounded-lg border-3 border-ink bg-paper">
-                <div className="grid aspect-[4/3] place-items-center border-b-3 border-ink bg-kraft p-4">
-                  {a.url.startsWith("data:application/pdf") ? (
-                    <span className="font-display text-[40px] uppercase">PDF</span>
-                  ) : (
-                    // eslint-disable-next-line @next/next/no-img-element -- previews of the file as uploaded
-                    <img src={a.url} alt="" className="max-h-full max-w-full object-contain" />
-                  )}
-                </div>
+                <AssetPreview asset={a} />
                 <div className="flex flex-1 flex-col gap-1.5 p-4">
                   <div><Badge tone="neutral">{a.kind === "poster" ? "Poster" : a.kind === "photo" ? "Photo" : a.kind === "social" ? "Social tile" : a.kind === "logo" ? "Logo" : "File"}</Badge></div>
                   <h2 className="m-0 font-sans text-[17px] leading-[22px] font-extrabold">{a.title}</h2>
                   {a.description ? <p className="m-0 font-sans text-[14px] text-ink-muted">{a.description}</p> : null}
                   <p className="m-0 flex-1 font-sans text-[13px] font-bold text-ink-muted">{a.sizeLabel}</p>
                   <div className="flex flex-wrap items-center gap-2">
-                    <a href={a.url} download={a.fileName} className="wfb-btn wfb-btn-outline wfb-btn-sm"><span>Download</span></a>
+                    <AssetLinks asset={a} />
                     <form action={deletePartnerAssetAction}>
                       <input type="hidden" name="marketId" value={marketId} />
                       <input type="hidden" name="assetId" value={a.id} />

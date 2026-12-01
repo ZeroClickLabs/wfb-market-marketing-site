@@ -235,8 +235,14 @@ async function toAssets(db: Db, rows: AssetRow[]): Promise<PortalAsset[]> {
   if (!rows.length) return [];
   const signed = must(await db.storage.from(BUCKET).createSignedUrls(rows.map((a) => a.file_path), SIGNED_URL_SECONDS));
   const urls = new Map(signed.map((s) => [s.path, s.signedUrl]));
-  return rows.map((a) => {
-    const fileName = a.file_path.split("/").pop()!.replace(/^[0-9a-f-]{36}-/, "");
+  const nameOf = (path: string) => path.split("/").pop()!.replace(/^[0-9a-f-]{36}-/, "");
+  // A second link per file that tells the browser to save it, under its name without the id prefix.
+  const downloads = await Promise.all(rows.map(async (a) => {
+    const { data } = await db.storage.from(BUCKET).createSignedUrl(a.file_path, SIGNED_URL_SECONDS, { download: nameOf(a.file_path) });
+    return data?.signedUrl;
+  }));
+  return rows.map((a, i) => {
+    const fileName = nameOf(a.file_path);
     const ext = (fileName.split(".").pop() ?? "file").toUpperCase();
     return {
       id: a.id,
@@ -245,6 +251,7 @@ async function toAssets(db: Db, rows: AssetRow[]): Promise<PortalAsset[]> {
       kind: a.kind,
       market: a.markets ? toMarket(a.markets) : null,
       url: urls.get(a.file_path) ?? "",
+      downloadUrl: downloads[i],
       fileName,
       sizeLabel: a.file_size ? `${ext} · ${Math.max(1, Math.round(a.file_size / 1024))} KB` : ext,
     };
